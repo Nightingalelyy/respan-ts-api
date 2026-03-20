@@ -21,7 +21,7 @@ export declare namespace GatewayClient {
 export class GatewayClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<GatewayClient.Options>;
 
-    constructor(options: GatewayClient.Options) {
+    constructor(options: GatewayClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

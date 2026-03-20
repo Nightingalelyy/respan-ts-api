@@ -21,7 +21,7 @@ export declare namespace ExperimentsClient {
 export class ExperimentsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<ExperimentsClient.Options>;
 
-    constructor(options: ExperimentsClient.Options) {
+    constructor(options: ExperimentsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

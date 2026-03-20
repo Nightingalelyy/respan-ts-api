@@ -427,6 +427,62 @@ await client.textGeneration({
 </dl>
 </details>
 
+## Health
+<details><summary><code>client.health.<a href="/src/api/resources/health/client/Client.ts">check</a>() -> Respan.HealthCheckResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Check the health status of the Respan API. Returns the current server status and API version. This endpoint does not require authentication.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.health.check();
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**requestOptions:** `HealthClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## Logs
 <details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">createSpan</a>({ ...params }) -> Respan.CreateSpanResponse</code></summary>
 <dl>
