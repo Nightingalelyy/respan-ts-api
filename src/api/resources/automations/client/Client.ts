@@ -21,7 +21,7 @@ export declare namespace AutomationsClient {
 export class AutomationsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<AutomationsClient.Options>;
 
-    constructor(options: AutomationsClient.Options) {
+    constructor(options: AutomationsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

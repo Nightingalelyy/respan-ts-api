@@ -21,7 +21,7 @@ export declare namespace LogsClient {
 export class LogsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<LogsClient.Options>;
 
-    constructor(options: LogsClient.Options) {
+    constructor(options: LogsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
@@ -1901,6 +1901,74 @@ export class LogsClient {
             _response.error,
             _response.rawResponse,
             "GET",
+            "/api/request-logs/{unique_id}/",
+        );
+    }
+
+    /**
+     * Update fields on an existing span. Use this to pin spans, add feedback, or update metadata.
+     *
+     * @param {Respan.PatchLogSpanRequest} request
+     * @param {LogsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @example
+     *     await client.logs.patchLogSpan({
+     *         unique_id: "unique_id"
+     *     })
+     */
+    public patchLogSpan(
+        request: Respan.PatchLogSpanRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): core.HttpResponsePromise<void> {
+        return core.HttpResponsePromise.fromPromise(this.__patchLogSpan(request, requestOptions));
+    }
+
+    private async __patchLogSpan(
+        request: Respan.PatchLogSpanRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<void>> {
+        const { unique_id: uniqueId, ..._body } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/request-logs/${core.url.encodePathParam(uniqueId)}/`,
+            ),
+            method: "PATCH",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: undefined, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            throw new errors.RespanError({
+                statusCode: _response.error.statusCode,
+                body: _response.error.body,
+                rawResponse: _response.rawResponse,
+            });
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "PATCH",
             "/api/request-logs/{unique_id}/",
         );
     }

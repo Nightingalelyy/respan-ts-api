@@ -8,6 +8,6 @@
         "skipResponseValidation": true,
         "includeApiReference": true
     },
-    "originGitCommit": "a555f14a22b4a7585e479024395f3e9a1e218cf9",
-    "sdkVersion": "0.0.1"
+    "originGitCommit": "c815a8fd1fbb93e60975f190b9f4c6e7c566de70",
+    "sdkVersion": "0.0.0-20260326-c815a8f"
 }

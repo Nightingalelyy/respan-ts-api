@@ -21,7 +21,7 @@ export declare namespace EvaluatorsClient {
 export class EvaluatorsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<EvaluatorsClient.Options>;
 
-    constructor(options: EvaluatorsClient.Options) {
+    constructor(options: EvaluatorsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
