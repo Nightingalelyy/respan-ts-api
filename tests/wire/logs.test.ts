@@ -237,6 +237,25 @@ describe("LogsClient", () => {
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("patchLogSpan", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+
+        server
+            .mockEndpoint()
+            .patch("/api/request-logs/unique_id/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .build();
+
+        const response = await client.logs.patchLogSpan({
+            unique_id: "unique_id",
+        });
+        expect(response).toEqual(undefined);
+    });
+
     test("ingestSpansFromTraces (1)", async () => {
         const server = mockServerPool.createServer();
         const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });

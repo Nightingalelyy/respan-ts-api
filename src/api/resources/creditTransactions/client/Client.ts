@@ -21,7 +21,7 @@ export declare namespace CreditTransactionsClient {
 export class CreditTransactionsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<CreditTransactionsClient.Options>;
 
-    constructor(options: CreditTransactionsClient.Options) {
+    constructor(options: CreditTransactionsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

@@ -21,7 +21,7 @@ export declare namespace PromptsClient {
 export class PromptsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<PromptsClient.Options>;
 
-    constructor(options: PromptsClient.Options) {
+    constructor(options: PromptsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

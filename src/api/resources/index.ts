@@ -18,6 +18,8 @@ export * from "./experiments/types/index.js";
 export * from "./gateway/client/requests/index.js";
 export * as gateway from "./gateway/index.js";
 export * from "./gateway/types/index.js";
+export * as health from "./health/index.js";
+export * from "./health/types/index.js";
 export * from "./logScores/client/requests/index.js";
 export * as logScores from "./logScores/index.js";
 export * from "./logScores/types/index.js";

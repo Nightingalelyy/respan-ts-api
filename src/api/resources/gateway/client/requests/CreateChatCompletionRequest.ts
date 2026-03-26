@@ -72,7 +72,7 @@ export interface CreateChatCompletionRequest {
     metadata?: Record<string, unknown>;
     /** You can use this parameter to send an extra custom tag with your request. This will help you to identify LLM spans faster than metadata parameter, because it's indexed. You can see it in Spans with name Custom ID field. */
     custom_identifier?: string;
-    /** Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. */
+    /** Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. Max 254 characters; auto-truncated if exceeded. */
     customer_identifier?: string;
     /** Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data here */
     customer_params?: Record<string, unknown>;

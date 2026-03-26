@@ -29,7 +29,7 @@ export interface CreateSpanRequest {
     tokens_per_second?: number;
     /** You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering. */
     metadata?: Record<string, unknown>;
-    /** An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. */
+    /** An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. Max 254 characters; auto-truncated if exceeded. */
     customer_identifier?: string;
     /** Extended customer information (alternative to individual customer fields). */
     customer_params?: Record<string, unknown>;
