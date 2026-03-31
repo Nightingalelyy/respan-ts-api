@@ -1,6 +1,6 @@
 {
     "name": "",
-    "version": "0.0.1",
+    "version": "0.0.0-20260331-0b9353a",
     "private": false,
     "repository": {
         "type": "git",
@@ -21,6 +21,17 @@
                 "default": "./dist/cjs/index.js"
             },
             "default": "./dist/cjs/index.js"
+        },
+        "./health": {
+            "import": {
+                "types": "./dist/esm/api/resources/health/exports.d.mts",
+                "default": "./dist/esm/api/resources/health/exports.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/api/resources/health/exports.d.ts",
+                "default": "./dist/cjs/api/resources/health/exports.js"
+            },
+            "default": "./dist/cjs/api/resources/health/exports.js"
         },
         "./logs": {
             "import": {

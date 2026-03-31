@@ -21,7 +21,7 @@ export declare namespace TemporaryApiKeysClient {
 export class TemporaryApiKeysClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<TemporaryApiKeysClient.Options>;
 
-    constructor(options: TemporaryApiKeysClient.Options) {
+    constructor(options: TemporaryApiKeysClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

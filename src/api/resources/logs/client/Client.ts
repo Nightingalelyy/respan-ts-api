@@ -21,7 +21,7 @@ export declare namespace LogsClient {
 export class LogsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<LogsClient.Options>;
 
-    constructor(options: LogsClient.Options) {
+    constructor(options: LogsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
@@ -1906,6 +1906,115 @@ export class LogsClient {
     }
 
     /**
+     * Updates mutable fields of a span. Currently supports pinning for infinite retention, feedback annotations, and metadata updates.
+     *
+     * ## Pin a span
+     *
+     * Set `is_pinned` to `true` to prevent the span from being deleted by your organization's retention TTL policy. Pinned spans are preserved indefinitely.
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/request-logs/{unique_id}/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     *
+     * # Pin a span
+     * response = requests.patch(url, headers=headers, json={"is_pinned": True})
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/request-logs/{unique_id}/', {
+     *   method: 'PATCH',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   },
+     *   body: JSON.stringify({ is_pinned: true })
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * ## Unpin a span
+     *
+     * ```bash
+     * curl -X PATCH "https://api.respan.ai/api/request-logs/{unique_id}/" \
+     *   -H "Authorization: Bearer YOUR_API_KEY" \
+     *   -H "Content-Type: application/json" \
+     *   -d '{"is_pinned": false}'
+     * ```
+     *
+     * @param {Respan.PatchLogSpanRequest} request
+     * @param {LogsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @example
+     *     await client.logs.patchLogSpan({
+     *         unique_id: "unique_id"
+     *     })
+     */
+    public patchLogSpan(
+        request: Respan.PatchLogSpanRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): core.HttpResponsePromise<void> {
+        return core.HttpResponsePromise.fromPromise(this.__patchLogSpan(request, requestOptions));
+    }
+
+    private async __patchLogSpan(
+        request: Respan.PatchLogSpanRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<void>> {
+        const { unique_id: uniqueId, ..._body } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/request-logs/${core.url.encodePathParam(uniqueId)}/`,
+            ),
+            method: "PATCH",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: undefined, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            throw new errors.RespanError({
+                statusCode: _response.error.statusCode,
+                body: _response.error.body,
+                rawResponse: _response.rawResponse,
+            });
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "PATCH",
+            "/api/request-logs/{unique_id}/",
+        );
+    }
+
+    /**
      * Ingest trace data as spans. This endpoint allows you to convert trace data into span format for storage and analysis using the **universal input/output design**.
      *
      * ## Universal input/output support
@@ -2200,5 +2309,144 @@ export class LogsClient {
         }
 
         return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/traces/ingest/");
+    }
+
+    /**
+     * Creates multiple span entries in a single request. Useful for batch imports and CSV upload workflows.
+     *
+     * - Up to **500** spans per request
+     * - Per-row error handling (partial failures do not abort the batch)
+     *
+     *
+     * - `logs` *array* **required**: Array of span objects (max 500). Each follows the same schema as the [Create span](/api-reference/observe/logs/create-span) endpoint.
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/request-logs/bulk/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     * data = {
+     *     "logs": [
+     *         {
+     *             "model": "gpt-4o",
+     *             "prompt_messages": [{"role": "user", "content": "What is 2+2?"}],
+     *             "completion_message": {"role": "assistant", "content": "4"},
+     *             "usage": {"prompt_tokens": 10, "completion_tokens": 1}
+     *         },
+     *         {
+     *             "model": "gpt-4o",
+     *             "prompt_messages": [{"role": "user", "content": "Summarize this."}],
+     *             "completion_message": {"role": "assistant", "content": "The document discusses..."},
+     *             "usage": {"prompt_tokens": 150, "completion_tokens": 50}
+     *         }
+     *     ]
+     * }
+     *
+     * response = requests.post(url, headers=headers, json=data)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/request-logs/bulk/', {
+     *   method: 'POST',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   },
+     *   body: JSON.stringify({
+     *     logs: [
+     *       {
+     *         model: "gpt-4o",
+     *         prompt_messages: [{role: "user", content: "What is 2+2?"}],
+     *         completion_message: {role: "assistant", content: "4"},
+     *         usage: {prompt_tokens: 10, completion_tokens: 1}
+     *       },
+     *       {
+     *         model: "gpt-4o",
+     *         prompt_messages: [{role: "user", content: "Summarize this."}],
+     *         completion_message: {role: "assistant", content: "The document discusses..."},
+     *         usage: {prompt_tokens: 150, completion_tokens: 50}
+     *       }
+     *     ]
+     *   })
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {Respan.BulkCreateSpansRequest} request
+     * @param {LogsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     * @throws {@link Respan.UnprocessableEntityError}
+     *
+     * @example
+     *     await client.logs.bulkCreateSpans({
+     *         logs: [{
+     *                 "key": "value"
+     *             }]
+     *     })
+     */
+    public bulkCreateSpans(
+        request: Respan.BulkCreateSpansRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): core.HttpResponsePromise<Respan.BulkCreateSpansResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__bulkCreateSpans(request, requestOptions));
+    }
+
+    private async __bulkCreateSpans(
+        request: Respan.BulkCreateSpansRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Respan.BulkCreateSpansResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/request-logs/bulk/",
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: request,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Respan.BulkCreateSpansResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                case 422:
+                    throw new Respan.UnprocessableEntityError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/request-logs/bulk/");
     }
 }

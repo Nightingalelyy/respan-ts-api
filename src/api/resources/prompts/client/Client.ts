@@ -21,7 +21,7 @@ export declare namespace PromptsClient {
 export class PromptsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<PromptsClient.Options>;
 
-    constructor(options: PromptsClient.Options) {
+    constructor(options: PromptsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
@@ -263,6 +263,103 @@ export class PromptsClient {
         }
 
         return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/prompts/");
+    }
+
+    /**
+     * Retrieves a specific prompt by ID, including its current version, live version, and tags.
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/prompts/{prompt_id}/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     *
+     * response = requests.get(url, headers=headers)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
+     *   method: 'GET',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   }
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {Respan.RetrievePromptRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     * @throws {@link Respan.NotFoundError}
+     *
+     * @example
+     *     await client.prompts.retrievePrompt({
+     *         prompt_id: "prompt_id"
+     *     })
+     */
+    public retrievePrompt(
+        request: Respan.RetrievePromptRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__retrievePrompt(request, requestOptions));
+    }
+
+    private async __retrievePrompt(
+        request: Respan.RetrievePromptRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { prompt_id: promptId } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/prompts/${core.url.encodePathParam(promptId)}/`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                case 404:
+                    throw new Respan.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/api/prompts/{prompt_id}/");
     }
 
     /**
@@ -885,6 +982,109 @@ export class PromptsClient {
     }
 
     /**
+     * Retrieves a specific version of a prompt by version number.
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     *
+     * response = requests.get(url, headers=headers)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
+     *   method: 'GET',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   }
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {Respan.RetrievePromptVersionRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     * @throws {@link Respan.NotFoundError}
+     *
+     * @example
+     *     await client.prompts.retrievePromptVersion({
+     *         prompt_id: "prompt_id",
+     *         version: "version"
+     *     })
+     */
+    public retrievePromptVersion(
+        request: Respan.RetrievePromptVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__retrievePromptVersion(request, requestOptions));
+    }
+
+    private async __retrievePromptVersion(
+        request: Respan.RetrievePromptVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { prompt_id: promptId, version } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/prompts/${core.url.encodePathParam(promptId)}/versions/${core.url.encodePathParam(version)}/`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                case 404:
+                    throw new Respan.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "GET",
+            "/api/prompts/{prompt_id}/versions/{version}/",
+        );
+    }
+
+    /**
      * You can delete a prompt version by sending a DELETE request to the prompt version endpoint.
      *
      * ## Example
@@ -988,7 +1188,7 @@ export class PromptsClient {
     }
 
     /**
-     * You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, load balance models, tools, and whether to deploy this version as the live version.
+     * You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, tools, and whether to deploy this version as the live version.
      *
      *
      * - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
@@ -1053,19 +1253,6 @@ export class PromptsClient {
      * ```
      *
      *
-     * - `load_balance_models` *array*: The list of models to load balance the prompt version. Check out [load balancing](/documentation/features/gateway/advanced-configuration#load-balancing) for more information.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     * "load_balance_models": [
-     *     {"model": "gpt-4o", "weight": 0.7},
-     *     {"model": "gpt-4o-mini", "weight": 0.3}
-     *   ],
-     * }
-     * ```
-     *
      *
      * - `tools` *array*: The list of tools to use for the prompt version. Check out [tools](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
      *
@@ -1119,10 +1306,6 @@ export class PromptsClient {
      *   "presence_penalty": 0.0,
      *   "variables": {},
      *   "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-     *   "load_balance_models": [
-     *     {"model": "gpt-3.5-turbo", "weight": 0.7},
-     *     {"model": "gpt-4", "weight": 0.3}
-     *   ],
      * }
      * headers = {
      *     "Authorization": f"Bearer {api_key}",
@@ -1157,10 +1340,6 @@ export class PromptsClient {
      *         presence_penalty: 0.0,
      *         variables: {},
      *         fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-     *         load_balance_models: [
-     *             {model: "gpt-3.5-turbo", weight: 0.7},
-     *             {model: "gpt-4", weight: 0.3}
-     *         ],
      *     })
      * })
      * .then(response => response.json())
@@ -1240,6 +1419,545 @@ export class PromptsClient {
             _response.rawResponse,
             "PATCH",
             "/api/prompts/{prompt_id}/versions/{version}/",
+        );
+    }
+
+    /**
+     * Lists prompts with advanced filtering and pagination.
+     *
+     * **Query Parameters:**
+     * - `page` (integer, optional): Page number (default: 1)
+     * - `page_size` (integer, optional): Number of items per page (default: 25, max: 100)
+     * - `sort_by` (string, optional): Sort field (e.g., `-current_version__updated_at`, `-id`)
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/prompts/list/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     * params = {
+     *     "page": 1,
+     *     "page_size": 25
+     * }
+     *
+     * response = requests.get(url, headers=headers, params=params)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/prompts/list/?page=1&page_size=25', {
+     *   method: 'GET',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   }
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {Respan.ListPromptsRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.prompts.listPrompts()
+     */
+    public listPrompts(
+        request: Respan.ListPromptsRequest = {},
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Respan.ListPromptsResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__listPrompts(request, requestOptions));
+    }
+
+    private async __listPrompts(
+        request: Respan.ListPromptsRequest = {},
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Respan.ListPromptsResponse>> {
+        const { page, page_size: pageSize, sort_by: sortBy } = request;
+        const _queryParams: Record<string, unknown> = {
+            page,
+            page_size: pageSize,
+            sort_by: sortBy,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/prompts/list/",
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Respan.ListPromptsResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/api/prompts/list/");
+    }
+
+    /**
+     * Returns summary statistics for all prompts.
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/prompts/summary/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     *
+     * response = requests.get(url, headers=headers)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/prompts/summary/', {
+     *   method: 'GET',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   }
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.prompts.getPromptsSummary()
+     */
+    public getPromptsSummary(
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Respan.GetPromptsSummaryResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__getPromptsSummary(requestOptions));
+    }
+
+    private async __getPromptsSummary(
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Respan.GetPromptsSummaryResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/prompts/summary/",
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Respan.GetPromptsSummaryResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/api/prompts/summary/");
+    }
+
+    /**
+     * Returns summary statistics for prompts matching the given filters. When no filters are provided, returns the total count across all prompts.
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/prompts/summary/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     * data = {
+     *     "filters": {
+     *         "name": {
+     *             "operator": "icontains",
+     *             "value": "support"
+     *         }
+     *     }
+     * }
+     *
+     * response = requests.post(url, headers=headers, json=data)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/prompts/summary/', {
+     *   method: 'POST',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   },
+     *   body: JSON.stringify({
+     *     filters: {
+     *       name: {
+     *         operator: 'icontains',
+     *         value: 'support'
+     *       }
+     *     }
+     *   })
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {Respan.GetPromptsSummaryWithFiltersRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.prompts.getPromptsSummaryWithFilters()
+     */
+    public getPromptsSummaryWithFilters(
+        request: Respan.GetPromptsSummaryWithFiltersRequest = {},
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Respan.GetPromptsSummaryWithFiltersResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__getPromptsSummaryWithFilters(request, requestOptions));
+    }
+
+    private async __getPromptsSummaryWithFilters(
+        request: Respan.GetPromptsSummaryWithFiltersRequest = {},
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Respan.GetPromptsSummaryWithFiltersResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/prompts/summary/",
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: request,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return {
+                data: _response.body as Respan.GetPromptsSummaryWithFiltersResponse,
+                rawResponse: _response.rawResponse,
+            };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/prompts/summary/");
+    }
+
+    /**
+     * Atomically commits the current draft version. This creates a new readonly snapshot of the draft content and bumps the draft version number by 1.
+     *
+     *
+     * - `description` *string*: Commit message describing the changes.
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/prompts/{prompt_id}/commits/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     * data = {
+     *     "description": "Improved system prompt for better context handling"
+     * }
+     *
+     * response = requests.post(url, headers=headers, json=data)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/commits/', {
+     *   method: 'POST',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   },
+     *   body: JSON.stringify({
+     *     description: 'Improved system prompt for better context handling'
+     *   })
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {Respan.CommitDraftVersionRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.BadRequestError}
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.prompts.commitDraftVersion({
+     *         prompt_id: "prompt_id"
+     *     })
+     */
+    public commitDraftVersion(
+        request: Respan.CommitDraftVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__commitDraftVersion(request, requestOptions));
+    }
+
+    private async __commitDraftVersion(
+        request: Respan.CommitDraftVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { prompt_id: promptId, ..._body } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/prompts/${core.url.encodePathParam(promptId)}/commits/`,
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 400:
+                    throw new Respan.BadRequestError(_response.error.body as unknown, _response.rawResponse);
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "POST",
+            "/api/prompts/{prompt_id}/commits/",
+        );
+    }
+
+    /**
+     * Sets a committed version as the live (deployed) version. The version must be committed (readonly) first. Deploying a new version automatically un-deploys the previous live version.
+     *
+     *
+     * - `version` *integer* **required**: The version number to deploy.
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/prompts/{prompt_id}/deployments/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     * data = {
+     *     "version": 3
+     * }
+     *
+     * response = requests.post(url, headers=headers, json=data)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/deployments/', {
+     *   method: 'POST',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   },
+     *   body: JSON.stringify({
+     *     version: 3
+     *   })
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {Respan.DeployCommittedVersionRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.BadRequestError}
+     * @throws {@link Respan.UnauthorizedError}
+     * @throws {@link Respan.NotFoundError}
+     *
+     * @example
+     *     await client.prompts.deployCommittedVersion({
+     *         prompt_id: "prompt_id",
+     *         version: 1
+     *     })
+     */
+    public deployCommittedVersion(
+        request: Respan.DeployCommittedVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__deployCommittedVersion(request, requestOptions));
+    }
+
+    private async __deployCommittedVersion(
+        request: Respan.DeployCommittedVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { prompt_id: promptId, ..._body } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/prompts/${core.url.encodePathParam(promptId)}/deployments/`,
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 400:
+                    throw new Respan.BadRequestError(_response.error.body as unknown, _response.rawResponse);
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                case 404:
+                    throw new Respan.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "POST",
+            "/api/prompts/{prompt_id}/deployments/",
         );
     }
 }

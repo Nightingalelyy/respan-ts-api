@@ -21,7 +21,7 @@ export declare namespace MultimodalClient {
 export class MultimodalClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<MultimodalClient.Options>;
 
-    constructor(options: MultimodalClient.Options) {
+    constructor(options: MultimodalClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

@@ -2,7 +2,7 @@
 
 import type { BaseClientOptions, BaseRequestOptions } from "../../../../BaseClient.js";
 import { type NormalizedClientOptionsWithAuth, normalizeClientOptionsWithAuth } from "../../../../BaseClient.js";
-import { mergeHeaders } from "../../../../core/headers.js";
+import { mergeHeaders, mergeOnlyDefinedHeaders } from "../../../../core/headers.js";
 import * as core from "../../../../core/index.js";
 import * as environments from "../../../../environments.js";
 import { handleNonStatusCodeError } from "../../../../errors/handleNonStatusCodeError.js";
@@ -21,7 +21,7 @@ export declare namespace GatewayClient {
 export class GatewayClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<GatewayClient.Options>;
 
-    constructor(options: GatewayClient.Options) {
+    constructor(options: GatewayClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
@@ -416,6 +416,80 @@ export class GatewayClient {
      *
      * - `parallel_tool_calls` *boolean*: Whether to enable parallel function calling during tool use.
      *
+     *
+     * ## How to pass Respan parameters
+     *
+     * Respan parameters can be passed in **three ways**. All can be used simultaneously; later layers override earlier ones.
+     *
+     * ### 1. Top-level body fields (simplest)
+     *
+     * Most Respan params are accepted directly at the top level of the request body alongside standard OpenAI fields:
+     *
+     * ```python
+     * from openai import OpenAI
+     *
+     * client = OpenAI(
+     *     base_url="https://api.respan.ai/api/",
+     *     api_key="YOUR_API_KEY",
+     * )
+     *
+     * response = client.chat.completions.create(
+     *     model="gpt-4o-mini",
+     *     messages=[{"role": "user", "content": "Hello"}],
+     *     extra_body={
+     *         "customer_identifier": "user_123",
+     *         "metadata": {"feature": "chatbot"},
+     *     },
+     * )
+     * ```
+     *
+     * ### 2. Nested under `respan_params` (explicit namespacing)
+     *
+     * For clarity or when using the standard API (not OpenAI SDK), nest under `respan_params`:
+     *
+     * ```json
+     * {
+     *   "model": "gpt-4o",
+     *   "messages": [{"role": "user", "content": "Hello"}],
+     *   "respan_params": {
+     *     "customer_identifier": "user_123",
+     *     "metadata": {"session": "abc"},
+     *     "disable_log": false
+     *   }
+     * }
+     * ```
+     *
+     * **Legacy name:** `keywordsai_params` is still accepted and merged into `respan_params`.
+     *
+     * ### 3. Header (base64-encoded JSON)
+     *
+     * Send a `X-Data-Respan-Params` header with base64-encoded JSON:
+     *
+     * ```bash
+     * PARAMS=$(echo -n '{"customer_identifier":"user_123","disable_log":false}' | base64)
+     *
+     * curl -X POST https://api.respan.ai/api/chat/completions \
+     *   -H "Authorization: Bearer YOUR_API_KEY" \
+     *   -H "X-Data-Respan-Params: $PARAMS" \
+     *   -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+     * ```
+     *
+     * **Legacy header:** `X-Data-Keywordsai-Params` is still accepted.
+     *
+     * ### Merge order
+     *
+     * When multiple layers are used:
+     *
+     * ```
+     * final = {**header_params, **body_respan_params, **body_top_level}
+     * ```
+     *
+     * Body top-level wins over nested `respan_params`, which wins over header.
+     *
+     *
+     * <Note>
+     * All Respan parameters documented below are accepted by every gateway endpoint: Chat Completions, Responses API, Embeddings, Audio (transcriptions/speech), Anthropic passthrough, Google AI passthrough, AssemblyAI passthrough, and Batch API.
+     * </Note>
      *
      * ## Respan parameters
      * See how to make a standard Respan API call in the [Gateway Quickstart](/documentation/features/gateway/gateway-quickstart) guide.
@@ -831,6 +905,45 @@ export class GatewayClient {
      * ```
      *
      *
+     *
+     *
+     * - `thread_identifier` *string*: Group logs into a conversation thread. Logs with the same `thread_identifier` are grouped together.
+     *
+     * **Example**
+     *
+     * ```json
+     * {
+     *   "thread_identifier": "conversation_abc123"
+     * }
+     * ```
+     *
+     *
+     * - `disable_log` *boolean*: When `true`, omits input/output messages from the log. Metrics (tokens, cost, latency) are still recorded. Useful for privacy-sensitive requests.
+     *
+     * **Example**
+     *
+     * ```json
+     * {
+     *   "disable_log": true
+     * }
+     * ```
+     *
+     *
+     *
+     * - `properties` *object*: Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike `metadata` which coerces all values to strings, `properties` stores values as-is. Filter in the dashboard with `properties__<key>`.
+     *
+     * **Example**
+     *
+     * ```json
+     * {
+     *   "properties": {
+     *     "token_budget": 4096,
+     *     "is_production": true,
+     *     "user": {"tier": "enterprise", "region": "us-east"}
+     *   }
+     * }
+     * ```
+     *
      * - `customer_params` *object*: Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data [here](/api-reference/observe/users/update-user)
      *
      * **Properties**
@@ -1022,6 +1135,25 @@ export class GatewayClient {
      * ```
      *
      *
+     * ## Beta features
+     *
+     * Opt-in to experimental features via the `X-Respan-Beta` request header. Send comma-separated feature flags:
+     *
+     * ```bash
+     * curl -X POST https://api.respan.ai/api/chat/completions \
+     *   -H "Authorization: Bearer YOUR_API_KEY" \
+     *   -H "X-Respan-Beta: token-breakdown-2026-03-26,env-scoped-integrations-2026-03-28" \
+     *   -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+     * ```
+     *
+     * | Flag | Description |
+     * |------|-------------|
+     * | `token-breakdown-2026-03-26` | Estimates per-part token breakdown and stores in `properties`: `{system_tokens, tools_tokens, user_message_tokens}`. Best-effort estimate using litellm token counter, scaled to match actual `prompt_tokens`. |
+     * | `env-scoped-integrations-2026-03-28` | Switches credential lookup from org-wide to per-environment. Configure different provider API keys for prod, development, and test environments on the same Integration. Without this flag, existing org-wide behavior is unchanged. |
+     *
+     *
+     * **Response header:** Every gateway response includes `X-Respan-Log-Id` with the span's unique ID for log correlation. Use this to retrieve the full log via the [Logs API](/api-reference/observe/logs/retrieve-span).
+     *
      * ## Response
      *
      * Below is an example response payload with the `usage` object. This helps you reconcile token accounting across providers and caching scenarios.
@@ -1091,10 +1223,12 @@ export class GatewayClient {
         request: Respan.CreateChatCompletionRequest,
         requestOptions?: GatewayClient.RequestOptions,
     ): Promise<core.WithRawResponse<Respan.CreateChatCompletionResponse>> {
+        const { "X-Respan-Beta": respanBeta, ..._body } = request;
         const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             _authRequest.headers,
             this._options?.headers,
+            mergeOnlyDefinedHeaders({ "X-Respan-Beta": respanBeta }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
@@ -1109,7 +1243,7 @@ export class GatewayClient {
             contentType: "application/json",
             queryParameters: requestOptions?.queryParams,
             requestType: "json",
-            body: request,
+            body: _body,
             timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
             maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
             abortSignal: requestOptions?.abortSignal,
@@ -1134,5 +1268,196 @@ export class GatewayClient {
         }
 
         return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/chat/completions");
+    }
+
+    /**
+     * Create a model response using the OpenAI Responses API through the Respan gateway. Supports text and image inputs, text outputs, and stateful interactions.
+     *
+     * <Warning>
+     * This endpoint works exclusively with **OpenAI models** and cannot be used with models from other providers.
+     * </Warning>
+     *
+     * ## How to pass Respan parameters
+     *
+     * All [Respan parameters](/api-reference/develop/gateway/create-chat-completion#how-to-pass-respan-parameters) are supported. Pass them via the `X-Data-Respan-Params` header (base64-encoded JSON), since the Responses API body schema does not support extra top-level fields.
+     *
+     * ```python
+     * from openai import OpenAI
+     * from base64 import b64encode
+     * import json
+     *
+     * client = OpenAI(
+     *     base_url="https://api.respan.ai/api/",
+     *     api_key="YOUR_RESPAN_API_KEY",
+     * )
+     *
+     * respan_params = {
+     *     "customer_identifier": "user_123",
+     *     "metadata": {"feature": "responses-api"},
+     *     "thread_identifier": "thread_abc",
+     * }
+     *
+     * respan_params_header = {
+     *     "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+     * }
+     *
+     * response = client.responses.create(
+     *     model="gpt-4o-mini",
+     *     input="Tell me a joke about programming",
+     *     extra_headers=respan_params_header,
+     * )
+     * print(response.output_text)
+     * ```
+     *
+     * ```typescript TypeScript
+     * import OpenAI from "openai";
+     *
+     * const client = new OpenAI({
+     *   baseURL: "https://api.respan.ai/api",
+     *   apiKey: "YOUR_RESPAN_API_KEY",
+     * });
+     *
+     * const respanParams = {
+     *   customer_identifier: "user_123",
+     *   metadata: { feature: "responses-api" },
+     * };
+     *
+     * const respanParamsHeader = {
+     *   "X-Data-Respan-Params": Buffer.from(JSON.stringify(respanParams)).toString("base64"),
+     * };
+     *
+     * const response = await client.responses.create(
+     *   {
+     *     model: "gpt-4o-mini",
+     *     input: "Tell me a joke about programming",
+     *   },
+     *   { headers: respanParamsHeader }
+     * );
+     * console.log(response.output_text);
+     * ```
+     *
+     * ## With prompt management
+     *
+     * Load a managed prompt and pass runtime variables:
+     *
+     * ```python
+     * respan_params = {
+     *     "prompt": {
+     *         "prompt_id": "042f5f",
+     *         "schema_version": 2,
+     *         "variables": {"audience": "executive"},
+     *         "patch": {"temperature": 0.1},
+     *     },
+     * }
+     *
+     * respan_params_header = {
+     *     "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+     * }
+     *
+     * response = client.responses.create(
+     *     model="gpt-4o-mini",
+     *     input=[{"role": "user", "content": "Summarize this text"}],
+     *     extra_headers=respan_params_header,
+     * )
+     * ```
+     *
+     * ## Streaming
+     *
+     * ```python
+     * respan_params_header = {
+     *     "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+     * }
+     *
+     * stream = client.responses.create(
+     *     model="gpt-4o-mini",
+     *     input="Tell me a joke about programming",
+     *     stream=True,
+     *     extra_headers=respan_params_header,
+     * )
+     *
+     * for event in stream:
+     *     print(event)
+     * ```
+     *
+     * ## Supported features
+     *
+     * All standard OpenAI Responses API parameters are passed through to OpenAI. Additionally, Respan provides:
+     * - **Observability**: All requests are logged with full telemetry (latency, tokens, cost)
+     * - **Customer tracking**: Tag requests with `customer_identifier` and `metadata`
+     * - **Prompt management**: Load and render managed prompts via the `prompt` parameter
+     * - **Thread grouping**: Group related requests with `thread_identifier`
+     *
+     * For the full list of Respan parameters, see [Chat Completions Respan Parameters](/api-reference/develop/gateway/create-chat-completion#respan-parameters).
+     *
+     * @param {Respan.CreateResponseRequest} request
+     * @param {GatewayClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.BadRequestError}
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.gateway.createResponse({
+     *         model: "model",
+     *         input: "input"
+     *     })
+     */
+    public createResponse(
+        request: Respan.CreateResponseRequest,
+        requestOptions?: GatewayClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__createResponse(request, requestOptions));
+    }
+
+    private async __createResponse(
+        request: Respan.CreateResponseRequest,
+        requestOptions?: GatewayClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { "X-Respan-Beta": respanBeta, ..._body } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            mergeOnlyDefinedHeaders({ "X-Respan-Beta": respanBeta }),
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/responses",
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 400:
+                    throw new Respan.BadRequestError(_response.error.body as unknown, _response.rawResponse);
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/responses");
     }
 }
