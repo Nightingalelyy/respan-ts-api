@@ -21,7 +21,7 @@ export declare namespace TracesClient {
 export class TracesClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<TracesClient.Options>;
 
-    constructor(options: TracesClient.Options) {
+    constructor(options: TracesClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

@@ -167,9 +167,9 @@ const response = page.response;
 This SDK supports direct imports of subpackage clients, which allows JavaScript bundlers to tree-shake and include only the imported subpackage code. This results in much smaller bundle sizes.
 
 ```typescript
-import { LogsClient } from 'Respan/logs';
+import { HealthClient } from 'Respan/health';
 
-const client = new LogsClient({...});
+const client = new HealthClient({...});
 ```
 
 ### Additional Headers

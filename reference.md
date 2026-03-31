@@ -427,6 +427,62 @@ await client.textGeneration({
 </dl>
 </details>
 
+## Health
+<details><summary><code>client.health.<a href="/src/api/resources/health/client/Client.ts">check</a>() -> Respan.HealthCheckResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Check the health status of the Respan API. Returns the current server status and API version. This endpoint does not require authentication.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.health.check();
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**requestOptions:** `HealthClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## Logs
 <details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">createSpan</a>({ ...params }) -> Respan.CreateSpanResponse</code></summary>
 <dl>
@@ -2264,6 +2320,112 @@ await client.logs.retrieveSpan({
 </dl>
 </details>
 
+<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">patchLogSpan</a>({ ...params }) -> void</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Updates mutable fields of a span. Currently supports pinning for infinite retention, feedback annotations, and metadata updates.
+
+## Pin a span
+
+Set `is_pinned` to `true` to prevent the span from being deleted by your organization's retention TTL policy. Pinned spans are preserved indefinitely.
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/request-logs/{unique_id}/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+
+# Pin a span
+response = requests.patch(url, headers=headers, json={"is_pinned": True})
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/request-logs/{unique_id}/', {
+  method: 'PATCH',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  },
+  body: JSON.stringify({ is_pinned: true })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+
+## Unpin a span
+
+```bash
+curl -X PATCH "https://api.respan.ai/api/request-logs/{unique_id}/" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"is_pinned": false}'
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.logs.patchLogSpan({
+    unique_id: "unique_id"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.PatchLogSpanRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `LogsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">ingestSpansFromTraces</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
 <dl>
 <dd>
@@ -2538,6 +2700,138 @@ await client.logs.ingestSpansFromTraces({
 <dd>
 
 **request:** `Record<string, unknown>` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `LogsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">bulkCreateSpans</a>({ ...params }) -> Respan.BulkCreateSpansResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates multiple span entries in a single request. Useful for batch imports and CSV upload workflows.
+
+- Up to **500** spans per request
+- Per-row error handling (partial failures do not abort the batch)
+
+
+- `logs` *array* **required**: Array of span objects (max 500). Each follows the same schema as the [Create span](/api-reference/observe/logs/create-span) endpoint.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/request-logs/bulk/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+data = {
+    "logs": [
+        {
+            "model": "gpt-4o",
+            "prompt_messages": [{"role": "user", "content": "What is 2+2?"}],
+            "completion_message": {"role": "assistant", "content": "4"},
+            "usage": {"prompt_tokens": 10, "completion_tokens": 1}
+        },
+        {
+            "model": "gpt-4o",
+            "prompt_messages": [{"role": "user", "content": "Summarize this."}],
+            "completion_message": {"role": "assistant", "content": "The document discusses..."},
+            "usage": {"prompt_tokens": 150, "completion_tokens": 50}
+        }
+    ]
+}
+
+response = requests.post(url, headers=headers, json=data)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/request-logs/bulk/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  },
+  body: JSON.stringify({
+    logs: [
+      {
+        model: "gpt-4o",
+        prompt_messages: [{role: "user", content: "What is 2+2?"}],
+        completion_message: {role: "assistant", content: "4"},
+        usage: {prompt_tokens: 10, completion_tokens: 1}
+      },
+      {
+        model: "gpt-4o",
+        prompt_messages: [{role: "user", content: "Summarize this."}],
+        completion_message: {role: "assistant", content: "The document discusses..."},
+        usage: {prompt_tokens: 150, completion_tokens: 50}
+      }
+    ]
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.logs.bulkCreateSpans({
+    logs: [{
+            "key": "value"
+        }]
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.BulkCreateSpansRequest` 
     
 </dd>
 </dl>
@@ -5632,6 +5926,80 @@ response_format={
 - `parallel_tool_calls` *boolean*: Whether to enable parallel function calling during tool use.
 
 
+## How to pass Respan parameters
+
+Respan parameters can be passed in **three ways**. All can be used simultaneously; later layers override earlier ones.
+
+### 1. Top-level body fields (simplest)
+
+Most Respan params are accepted directly at the top level of the request body alongside standard OpenAI fields:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.respan.ai/api/",
+    api_key="YOUR_API_KEY",
+)
+
+response = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": "Hello"}],
+    extra_body={
+        "customer_identifier": "user_123",
+        "metadata": {"feature": "chatbot"},
+    },
+)
+```
+
+### 2. Nested under `respan_params` (explicit namespacing)
+
+For clarity or when using the standard API (not OpenAI SDK), nest under `respan_params`:
+
+```json
+{
+  "model": "gpt-4o",
+  "messages": [{"role": "user", "content": "Hello"}],
+  "respan_params": {
+    "customer_identifier": "user_123",
+    "metadata": {"session": "abc"},
+    "disable_log": false
+  }
+}
+```
+
+**Legacy name:** `keywordsai_params` is still accepted and merged into `respan_params`.
+
+### 3. Header (base64-encoded JSON)
+
+Send a `X-Data-Respan-Params` header with base64-encoded JSON:
+
+```bash
+PARAMS=$(echo -n '{"customer_identifier":"user_123","disable_log":false}' | base64)
+
+curl -X POST https://api.respan.ai/api/chat/completions \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "X-Data-Respan-Params: $PARAMS" \
+  -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+**Legacy header:** `X-Data-Keywordsai-Params` is still accepted.
+
+### Merge order
+
+When multiple layers are used:
+
+```
+final = {**header_params, **body_respan_params, **body_top_level}
+```
+
+Body top-level wins over nested `respan_params`, which wins over header.
+
+
+<Note>
+All Respan parameters documented below are accepted by every gateway endpoint: Chat Completions, Responses API, Embeddings, Audio (transcriptions/speech), Anthropic passthrough, Google AI passthrough, AssemblyAI passthrough, and Batch API.
+</Note>
+
 ## Respan parameters
 See how to make a standard Respan API call in the [Gateway Quickstart](/documentation/features/gateway/gateway-quickstart) guide.
 ### Generation parameters
@@ -6046,6 +6414,45 @@ Contact team@respan.ai if you need extra parameter support for your use case.
 ```
 
 
+
+
+- `thread_identifier` *string*: Group logs into a conversation thread. Logs with the same `thread_identifier` are grouped together.
+
+**Example**
+
+```json
+{
+  "thread_identifier": "conversation_abc123"
+}
+```
+
+
+- `disable_log` *boolean*: When `true`, omits input/output messages from the log. Metrics (tokens, cost, latency) are still recorded. Useful for privacy-sensitive requests.
+
+**Example**
+
+```json
+{
+  "disable_log": true
+}
+```
+
+
+
+- `properties` *object*: Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike `metadata` which coerces all values to strings, `properties` stores values as-is. Filter in the dashboard with `properties__<key>`.
+
+**Example**
+
+```json
+{
+  "properties": {
+    "token_budget": 4096,
+    "is_production": true,
+    "user": {"tier": "enterprise", "region": "us-east"}
+  }
+}
+```
+
 - `customer_params` *object*: Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data [here](/api-reference/observe/users/update-user)
   
 **Properties**
@@ -6237,6 +6644,25 @@ Contact team@respan.ai if you need extra parameter support for your use case.
 ```
 
 
+## Beta features
+
+Opt-in to experimental features via the `X-Respan-Beta` request header. Send comma-separated feature flags:
+
+```bash
+curl -X POST https://api.respan.ai/api/chat/completions \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "X-Respan-Beta: token-breakdown-2026-03-26,env-scoped-integrations-2026-03-28" \
+  -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+| Flag | Description |
+|------|-------------|
+| `token-breakdown-2026-03-26` | Estimates per-part token breakdown and stores in `properties`: `{system_tokens, tools_tokens, user_message_tokens}`. Best-effort estimate using litellm token counter, scaled to match actual `prompt_tokens`. |
+| `env-scoped-integrations-2026-03-28` | Switches credential lookup from org-wide to per-environment. Configure different provider API keys for prod, development, and test environments on the same Integration. Without this flag, existing org-wide behavior is unchanged. |
+
+
+**Response header:** Every gateway response includes `X-Respan-Log-Id` with the span's unique ID for log correlation. Use this to retrieve the full log via the [Logs API](/api-reference/observe/logs/retrieve-span).
+
 ## Response
 
 Below is an example response payload with the `usage` object. This helps you reconcile token accounting across providers and caching scenarios.
@@ -6317,6 +6743,188 @@ await client.gateway.createChatCompletion({
 <dd>
 
 **request:** `Respan.CreateChatCompletionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `GatewayClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.gateway.<a href="/src/api/resources/gateway/client/Client.ts">createResponse</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Create a model response using the OpenAI Responses API through the Respan gateway. Supports text and image inputs, text outputs, and stateful interactions.
+
+<Warning>
+This endpoint works exclusively with **OpenAI models** and cannot be used with models from other providers.
+</Warning>
+
+## How to pass Respan parameters
+
+All [Respan parameters](/api-reference/develop/gateway/create-chat-completion#how-to-pass-respan-parameters) are supported. Pass them via the `X-Data-Respan-Params` header (base64-encoded JSON), since the Responses API body schema does not support extra top-level fields.
+
+```python
+from openai import OpenAI
+from base64 import b64encode
+import json
+
+client = OpenAI(
+    base_url="https://api.respan.ai/api/",
+    api_key="YOUR_RESPAN_API_KEY",
+)
+
+respan_params = {
+    "customer_identifier": "user_123",
+    "metadata": {"feature": "responses-api"},
+    "thread_identifier": "thread_abc",
+}
+
+respan_params_header = {
+    "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+}
+
+response = client.responses.create(
+    model="gpt-4o-mini",
+    input="Tell me a joke about programming",
+    extra_headers=respan_params_header,
+)
+print(response.output_text)
+```
+
+```typescript TypeScript
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://api.respan.ai/api",
+  apiKey: "YOUR_RESPAN_API_KEY",
+});
+
+const respanParams = {
+  customer_identifier: "user_123",
+  metadata: { feature: "responses-api" },
+};
+
+const respanParamsHeader = {
+  "X-Data-Respan-Params": Buffer.from(JSON.stringify(respanParams)).toString("base64"),
+};
+
+const response = await client.responses.create(
+  {
+    model: "gpt-4o-mini",
+    input: "Tell me a joke about programming",
+  },
+  { headers: respanParamsHeader }
+);
+console.log(response.output_text);
+```
+
+## With prompt management
+
+Load a managed prompt and pass runtime variables:
+
+```python
+respan_params = {
+    "prompt": {
+        "prompt_id": "042f5f",
+        "schema_version": 2,
+        "variables": {"audience": "executive"},
+        "patch": {"temperature": 0.1},
+    },
+}
+
+respan_params_header = {
+    "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+}
+
+response = client.responses.create(
+    model="gpt-4o-mini",
+    input=[{"role": "user", "content": "Summarize this text"}],
+    extra_headers=respan_params_header,
+)
+```
+
+## Streaming
+
+```python
+respan_params_header = {
+    "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+}
+
+stream = client.responses.create(
+    model="gpt-4o-mini",
+    input="Tell me a joke about programming",
+    stream=True,
+    extra_headers=respan_params_header,
+)
+
+for event in stream:
+    print(event)
+```
+
+## Supported features
+
+All standard OpenAI Responses API parameters are passed through to OpenAI. Additionally, Respan provides:
+- **Observability**: All requests are logged with full telemetry (latency, tokens, cost)
+- **Customer tracking**: Tag requests with `customer_identifier` and `metadata`
+- **Prompt management**: Load and render managed prompts via the `prompt` parameter
+- **Thread grouping**: Group related requests with `thread_identifier`
+
+For the full list of Respan parameters, see [Chat Completions Respan Parameters](/api-reference/develop/gateway/create-chat-completion#respan-parameters).
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.gateway.createResponse({
+    model: "model",
+    input: "input"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.CreateResponseRequest` 
     
 </dd>
 </dl>
@@ -9321,6 +9929,98 @@ await client.prompts.createPrompt({
 </dl>
 </details>
 
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">retrievePrompt</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieves a specific prompt by ID, including its current version, live version, and tags.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/{prompt_id}/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.retrievePrompt({
+    prompt_id: "prompt_id"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.RetrievePromptRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">deletePrompt</a>({ ...params }) -> void</code></summary>
 <dl>
 <dd>
@@ -9916,6 +10616,99 @@ await client.prompts.createVersion({
 </dl>
 </details>
 
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">retrievePromptVersion</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieves a specific version of a prompt by version number.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.retrievePromptVersion({
+    prompt_id: "prompt_id",
+    version: "version"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.RetrievePromptVersionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">deleteVersion</a>({ ...params }) -> void</code></summary>
 <dl>
 <dd>
@@ -10024,7 +10817,7 @@ await client.prompts.deleteVersion({
 <dl>
 <dd>
 
-You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, load balance models, tools, and whether to deploy this version as the live version.
+You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, tools, and whether to deploy this version as the live version.
 
 
 - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
@@ -10089,19 +10882,6 @@ You can update a prompt version by sending a PATCH request to the prompt version
 ```
 
 
-- `load_balance_models` *array*: The list of models to load balance the prompt version. Check out [load balancing](/documentation/features/gateway/advanced-configuration#load-balancing) for more information.
-    
-**Example**
-
-```json
-{
-"load_balance_models": [
-    {"model": "gpt-4o", "weight": 0.7},
-    {"model": "gpt-4o-mini", "weight": 0.3}
-  ],
-}
-```
-
 
 - `tools` *array*: The list of tools to use for the prompt version. Check out [tools](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
     
@@ -10155,10 +10935,6 @@ data = {
   "presence_penalty": 0.0,
   "variables": {},
   "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-  "load_balance_models": [
-    {"model": "gpt-3.5-turbo", "weight": 0.7},
-    {"model": "gpt-4", "weight": 0.3}
-  ],
 }
 headers = {
     "Authorization": f"Bearer {api_key}",
@@ -10193,10 +10969,6 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
         presence_penalty: 0.0,
         variables: {},
         fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-        load_balance_models: [
-            {model: "gpt-3.5-turbo", weight: 0.7},
-            {model: "gpt-4", weight: 0.3}
-        ],
     })
 })
 .then(response => response.json())
@@ -10239,6 +11011,496 @@ await client.prompts.updatePromptVersion({
 <dd>
 
 **request:** `Respan.UpdatePromptVersionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">listPrompts</a>({ ...params }) -> Respan.ListPromptsResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists prompts with advanced filtering and pagination.
+
+**Query Parameters:**
+- `page` (integer, optional): Page number (default: 1)
+- `page_size` (integer, optional): Number of items per page (default: 25, max: 100)
+- `sort_by` (string, optional): Sort field (e.g., `-current_version__updated_at`, `-id`)
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/list/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+params = {
+    "page": 1,
+    "page_size": 25
+}
+
+response = requests.get(url, headers=headers, params=params)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/list/?page=1&page_size=25', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.listPrompts();
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListPromptsRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">getPromptsSummary</a>() -> Respan.GetPromptsSummaryResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns summary statistics for all prompts.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/summary/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/summary/', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.getPromptsSummary();
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">getPromptsSummaryWithFilters</a>({ ...params }) -> Respan.GetPromptsSummaryWithFiltersResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns summary statistics for prompts matching the given filters. When no filters are provided, returns the total count across all prompts.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/summary/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+data = {
+    "filters": {
+        "name": {
+            "operator": "icontains",
+            "value": "support"
+        }
+    }
+}
+
+response = requests.post(url, headers=headers, json=data)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/summary/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  },
+  body: JSON.stringify({
+    filters: {
+      name: {
+        operator: 'icontains',
+        value: 'support'
+      }
+    }
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.getPromptsSummaryWithFilters();
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.GetPromptsSummaryWithFiltersRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">commitDraftVersion</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Atomically commits the current draft version. This creates a new readonly snapshot of the draft content and bumps the draft version number by 1.
+
+
+- `description` *string*: Commit message describing the changes.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/{prompt_id}/commits/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+data = {
+    "description": "Improved system prompt for better context handling"
+}
+
+response = requests.post(url, headers=headers, json=data)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/{prompt_id}/commits/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  },
+  body: JSON.stringify({
+    description: 'Improved system prompt for better context handling'
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.commitDraftVersion({
+    prompt_id: "prompt_id"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.CommitDraftVersionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">deployCommittedVersion</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Sets a committed version as the live (deployed) version. The version must be committed (readonly) first. Deploying a new version automatically un-deploys the previous live version.
+
+
+- `version` *integer* **required**: The version number to deploy.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/{prompt_id}/deployments/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+data = {
+    "version": 3
+}
+
+response = requests.post(url, headers=headers, json=data)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/{prompt_id}/deployments/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  },
+  body: JSON.stringify({
+    version: 3
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.deployCommittedVersion({
+    prompt_id: "prompt_id",
+    version: 1
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.DeployCommittedVersionRequest` 
     
 </dd>
 </dl>
