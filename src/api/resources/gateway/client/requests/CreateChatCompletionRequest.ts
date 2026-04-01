@@ -3,11 +3,16 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         messages: ["messages"],
  *         model: "model"
  *     }
  */
 export interface CreateChatCompletionRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Comma-separated beta feature flags. Available: token-breakdown-2026-03-26, env-scoped-integrations-2026-03-28 */
+    "X-Respan-Beta"?: string;
     /** List of messages to send to the endpoint in the OpenAI style, each of them following this format: Image processing: If you want to use the image processing feature, you need to use the following format to upload the image. */
     messages: string[];
     /** Specify which model to use. See the list of model here */
@@ -72,7 +77,7 @@ export interface CreateChatCompletionRequest {
     metadata?: Record<string, unknown>;
     /** You can use this parameter to send an extra custom tag with your request. This will help you to identify LLM spans faster than metadata parameter, because it's indexed. You can see it in Spans with name Custom ID field. */
     custom_identifier?: string;
-    /** Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. */
+    /** Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. Max 254 characters; auto-truncated if exceeded. */
     customer_identifier?: string;
     /** Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data here */
     customer_params?: Record<string, unknown>;
@@ -84,4 +89,8 @@ export interface CreateChatCompletionRequest {
     customer_api_keys?: Record<string, unknown>;
     /** Balance the load of your requests between different models. See the details of load balancing here. */
     loadbalance_models?: string[];
+    /** Group logs into a conversation thread. Logs with the same thread_identifier are grouped together. */
+    thread_identifier?: string;
+    /** Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike metadata which coerces to strings. */
+    properties?: Record<string, unknown>;
 }

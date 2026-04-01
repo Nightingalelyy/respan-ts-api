@@ -7,7 +7,7 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("EvaluatorsClient", () => {
     test("listEvaluators (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = {
             results: [
@@ -73,9 +73,18 @@ describe("EvaluatorsClient", () => {
             ],
             count: 3,
         };
-        server.mockEndpoint().get("/api/evaluators/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/evaluators/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
-        const response = await client.evaluators.listEvaluators();
+        const response = await client.evaluators.listEvaluators({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
         expect(response).toEqual({
             results: [
                 {
@@ -183,24 +192,34 @@ describe("EvaluatorsClient", () => {
 
     test("listEvaluators (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/evaluators/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/evaluators/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
-            return await client.evaluators.listEvaluators();
+            return await client.evaluators.listEvaluators({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("createEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = {};
         server
             .mockEndpoint()
             .post("/api/evaluators/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -208,19 +227,23 @@ describe("EvaluatorsClient", () => {
             .build();
 
         const response = await client.evaluators.createEvaluator({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({});
     });
 
     test("createEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/evaluators/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -229,8 +252,11 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.createEvaluator({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -238,7 +264,7 @@ describe("EvaluatorsClient", () => {
 
     test("retrieveEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = {
             id: "0f4325f9-55ef-4c20-8abe-376694419947",
@@ -279,12 +305,14 @@ describe("EvaluatorsClient", () => {
         server
             .mockEndpoint()
             .get("/api/evaluators/evaluator_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.evaluators.retrieveEvaluator({
+            Authorization: "Bearer sk_live_xxxxx",
             evaluator_id: "evaluator_id",
         });
         expect(response).toEqual({
@@ -355,12 +383,13 @@ describe("EvaluatorsClient", () => {
 
     test("retrieveEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/evaluators/evaluator_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -368,6 +397,7 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.retrieveEvaluator({
+                Authorization: "authorization",
                 evaluator_id: "evaluator_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -375,18 +405,20 @@ describe("EvaluatorsClient", () => {
 
     test("deleteEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { detail: "Not found." };
         server
             .mockEndpoint()
             .delete("/api/evaluators/evaluator_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.evaluators.deleteEvaluator({
+            Authorization: "Bearer sk_live_xxxxx",
             evaluator_id: "evaluator_id",
         });
         expect(response).toEqual({
@@ -396,12 +428,13 @@ describe("EvaluatorsClient", () => {
 
     test("deleteEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/evaluators/evaluator_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -409,6 +442,7 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.deleteEvaluator({
+                Authorization: "authorization",
                 evaluator_id: "evaluator_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -416,7 +450,7 @@ describe("EvaluatorsClient", () => {
 
     test("updateEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = {
             id: "0f4325f9-55ef-4c20-8abe-376694419947",
@@ -448,6 +482,7 @@ describe("EvaluatorsClient", () => {
         server
             .mockEndpoint()
             .patch("/api/evaluators/evaluator_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -455,6 +490,7 @@ describe("EvaluatorsClient", () => {
             .build();
 
         const response = await client.evaluators.updateEvaluator({
+            Authorization: "Bearer sk_live_xxxxx",
             evaluator_id: "evaluator_id",
             body: {
                 key: "value",
@@ -502,12 +538,13 @@ describe("EvaluatorsClient", () => {
 
     test("updateEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/evaluators/evaluator_id/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -516,6 +553,7 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.updateEvaluator({
+                Authorization: "authorization",
                 evaluator_id: "evaluator_id",
                 body: {
                     string: {
@@ -528,12 +566,13 @@ describe("EvaluatorsClient", () => {
 
     test("runEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { inputs: { llm_input: "", llm_output: "" } };
         server
             .mockEndpoint()
             .post("/api/evaluators/evaluator_id/run/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -541,6 +580,7 @@ describe("EvaluatorsClient", () => {
             .build();
 
         const response = await client.evaluators.runEvaluator({
+            Authorization: "Bearer sk_live_xxxxx",
             evaluator_id: "evaluator_id",
             body: {
                 key: "value",
@@ -556,12 +596,13 @@ describe("EvaluatorsClient", () => {
 
     test("runEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/evaluators/evaluator_id/run/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -570,6 +611,7 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.runEvaluator({
+                Authorization: "authorization",
                 evaluator_id: "evaluator_id",
                 body: {
                     string: {
