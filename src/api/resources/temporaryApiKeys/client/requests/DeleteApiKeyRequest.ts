@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         id: "id"
  *     }
  */
 export interface DeleteApiKeyRequest {
     /** The ID of the temporary API key to delete. */
     id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

@@ -1,6 +1,7 @@
 export * from "./automations/client/requests/index.js";
 export * as automations from "./automations/index.js";
 export * from "./automations/types/index.js";
+export * from "./conditions/client/requests/index.js";
 export * as conditions from "./conditions/index.js";
 export * from "./conditions/types/index.js";
 export * from "./creditTransactions/client/requests/index.js";
@@ -18,6 +19,9 @@ export * from "./experiments/types/index.js";
 export * from "./gateway/client/requests/index.js";
 export * as gateway from "./gateway/index.js";
 export * from "./gateway/types/index.js";
+export * from "./health/client/requests/index.js";
+export * as health from "./health/index.js";
+export * from "./health/types/index.js";
 export * from "./logScores/client/requests/index.js";
 export * as logScores from "./logScores/index.js";
 export * from "./logScores/types/index.js";

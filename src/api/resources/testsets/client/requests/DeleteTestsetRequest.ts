@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         testset_id: "testset_id"
  *     }
  */
 export interface DeleteTestsetRequest {
     /** The ID of the testset to delete. */
     testset_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

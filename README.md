@@ -43,9 +43,12 @@ Instantiate and use the client with the following:
 ```typescript
 import { RespanClient } from "";
 
-const client = new RespanClient({ token: "YOUR_TOKEN" });
+const client = new RespanClient;
 await client.textGeneration({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 ```
 
@@ -57,7 +60,7 @@ following namespace:
 ```typescript
 import { Respan } from "Respan";
 
-const request: Respan.CreateSpanRequest = {
+const request: Respan.HealthCheckRequest = {
     ...
 };
 ```
@@ -91,9 +94,10 @@ import { createReadStream } from "fs";
 import { RespanClient } from "";
 import * as fs from "fs";
 
-const client = new RespanClient({ token: "YOUR_TOKEN" });
+const client = new RespanClient;
 await client.openAiBatch.uploadFile({
     file: fs.createReadStream("/path/to/your/file"),
+    Authorization: "Bearer sk_live_xxxxx",
     purpose: "purpose"
 });
 ```
@@ -134,12 +138,14 @@ List endpoints are paginated. The SDK provides an iterator so that you can simpl
 ```typescript
 import { RespanClient } from "";
 
-const client = new RespanClient({ token: "YOUR_TOKEN" });
+const client = new RespanClient;
 const pageableResponse = await client.logs.listSpans({
-    start_time: "start_time",
-    end_time: "end_time",
-    sort_by: "sort_by",
-    operator: "operator"
+    Authorization: "Bearer sk_live_xxxxx",
+    sort_by: "-cost",
+    start_time: "2025-01-01T00:00:00Z",
+    end_time: "2025-01-31T23:59:59Z",
+    environment: "production",
+    operator: "AND"
 });
 for await (const item of pageableResponse) {
     console.log(item);
@@ -147,10 +153,12 @@ for await (const item of pageableResponse) {
 
 // Or you can manually iterate page-by-page
 let page = await client.logs.listSpans({
-    start_time: "start_time",
-    end_time: "end_time",
-    sort_by: "sort_by",
-    operator: "operator"
+    Authorization: "Bearer sk_live_xxxxx",
+    sort_by: "-cost",
+    start_time: "2025-01-01T00:00:00Z",
+    end_time: "2025-01-31T23:59:59Z",
+    environment: "production",
+    operator: "AND"
 });
 while (page.hasNextPage()) {
     page = page.getNextPage();
@@ -167,9 +175,9 @@ const response = page.response;
 This SDK supports direct imports of subpackage clients, which allows JavaScript bundlers to tree-shake and include only the imported subpackage code. This results in much smaller bundle sizes.
 
 ```typescript
-import { LogsClient } from 'Respan/logs';
+import { HealthClient } from 'Respan/health';
 
-const client = new LogsClient({...});
+const client = new HealthClient({...});
 ```
 
 ### Additional Headers
