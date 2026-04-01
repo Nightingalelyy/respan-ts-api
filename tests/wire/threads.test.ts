@@ -7,12 +7,13 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("ThreadsClient", () => {
     test("list (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { count: 1, next: "next", previous: "previous", results: [{ key: "value" }] };
         server
             .mockEndpoint({ once: false })
             .post("/api/log_threads/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
             .respondWith()
             .statusCode(200)
@@ -29,7 +30,9 @@ describe("ThreadsClient", () => {
                 },
             ],
         };
-        const page = await client.threads.list();
+        const page = await client.threads.list({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
 
         expect(expected.results).toEqual(page.data);
         expect(page.hasNextPage()).toBe(true);
@@ -39,12 +42,13 @@ describe("ThreadsClient", () => {
 
     test("list (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint({ once: false })
             .post("/api/log_threads/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
             .respondWith()
             .statusCode(401)
@@ -52,7 +56,9 @@ describe("ThreadsClient", () => {
             .build();
 
         await expect(async () => {
-            return await client.threads.list();
+            return await client.threads.list({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 });

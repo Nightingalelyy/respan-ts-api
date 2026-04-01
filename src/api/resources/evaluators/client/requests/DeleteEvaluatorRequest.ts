@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         evaluator_id: "evaluator_id"
  *     }
  */
 export interface DeleteEvaluatorRequest {
     /** Evaluator Id */
     evaluator_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

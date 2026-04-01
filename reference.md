@@ -390,7 +390,10 @@ Example:
 
 ```typescript
 await client.textGeneration({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -407,7 +410,7 @@ await client.textGeneration({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.TextGenerationRequest` 
     
 </dd>
 </dl>
@@ -440,502 +443,9 @@ await client.textGeneration({
 <dl>
 <dd>
 
-This guide shows you how to create any type of LLM span in Respan using the **universal input/output design** that supports all span types.
+Create a span representing a single LLM interaction. Spans are the core data unit in Respan — every LLM call, agent step, or tool invocation is stored as a span.
 
-<Warning>
-**Span size limit: 20MB**
-
-Each span payload has a maximum size limit of 20MB. This includes the `input`, `output`, and all other fields combined. Spans exceeding this limit will be rejected.
-</Warning>
-
-## Input/Output
-
-**Respan uses universal `input` and `output` fields across all span types.** 
-
-- **Chat completions**: Messages arrays
-- **Embeddings**: Text strings or arrays
-- **Transcriptions**: Audio metadata → text
-- **Speech**: Text → audio
-- **Workflows/Tasks**: Any custom data structure
-- **Agent operations**: Complex nested objects
-
-**How it works:**
-1. You provide `input` and `output` fields in any structure (string, object, array, etc.)
-2. Set `log_type` to indicate span type (`"chat"`, `"embedding"`, `"workflow"`, etc.)
-3. Respan automatically extracts type-specific fields for backward compatibility
-4. Your data is stored efficiently and retrieved with both universal and type-specific fields
-
-For complete `log_type` specifications, see [log types](/documentation/resources/reference/data-model#log-types).
-
-<Note>
-### Legacy field support
-
-For backward compatibility, Respan still supports legacy fields:
-
-
-- `prompt_messages` *array*: **Legacy field.** Use `input` instead.
-
-
-- `completion_message` *object*: **Legacy field.** Use `output` instead.
-
-</Note>
-
-
-## Request body
-
-### Core fields
-
-
-- `input` *string | object | array*: Universal input field for the span. Structure depends on `log_type`:
-- **Chat**: JSON string of messages array or messages array directly
-- **Embedding**: Text string or array of strings
-- **Workflow/Task**: Any JSON-serializable structure
-- **Transcription**: Audio file reference or metadata object
-- **Speech**: Text string or TTS configuration object
-
-See the **Span Types** section below for complete specifications.
-
-
-**Example for Chat**
-
-```json
-"input": "[{\"role\":\"system\",\"content\":\"You are helpful.\"},{\"role\":\"user\",\"content\":\"Hello\"}]"
-```
-
-
-**Example for Embedding**
-
-```json
-"input": "Respan is an LLM observability platform"
-```
-
-
-**Example for Workflow**
-
-```json
-"input": "{\"query\":\"Help with order #12345\",\"context\":{\"user_id\":\"123\"}}"
-```
-
-
-- `output` *string | object | array*: Universal output field for the span. Structure depends on `log_type`:
-- **Chat**: JSON string of completion message or message object directly
-- **Embedding**: Array of vector embeddings
-- **Workflow/Task**: Any JSON-serializable result structure
-- **Transcription**: Transcribed text string
-- **Speech**: Audio file reference or base64 audio data
-
-
-**Example for Chat**
-
-```json
-"output": "{\"role\":\"assistant\",\"content\":\"Hello! How can I help you?\"}"
-```
-
-
-**Example for Embedding**
-
-```json
-"output": "[0.123, -0.456, 0.789, ...]"
-```
-
-
-- `log_type` *string*: Type of span being logged. Determines how `input` and `output` are parsed.
-
-**Supported types:**
-- `"chat"` - Chat completion requests (default)
-- `"completion"` - Legacy completion requests
-- `"response"` - OpenAI Response API
-- `"embedding"` - Embedding generation
-- `"transcription"` - Speech-to-text
-- `"speech"` - Text-to-speech
-- `"workflow"` or `"agent"` - Workflow/agent execution
-- `"task"` or `"tool"` - Task/tool execution
-- `"function"` - Function call
-- `"generation"` - Generation span
-- `"handoff"` - Agent handoff
-- `"guardrail"` - Safety check
-- `"custom"` - Custom span type
-
-
-**Default Behavior**
-
-If not specified, defaults to `"chat"`. For chat types, the system automatically extracts `prompt_messages` and `completion_message` from `input` and `output` for backward compatibility.
-
-For complete specifications of each type, see [log types](/documentation/resources/reference/data-model#log-types).
-
-
-- `model` *string*: The model used for the inference. Optional but recommended for chat/completion/embedding types.
-
-
-**Example**
-
-```json
-"model": "gpt-4o-mini"
-```
-
-
-### Telemetry
-
-Performance metrics and cost tracking for monitoring LLM efficiency.
-
-
-- `usage` *object*: Token usage information for the request.
-
-
-**Properties**
-
-
-- `prompt_tokens` *integer*: Number of tokens in the prompt/input.
-
-
-- `completion_tokens` *integer*: Number of tokens in the completion/output.
-
-
-- `total_tokens` *integer*: Total tokens (prompt + completion).
-
-
-- `prompt_tokens_details` *object*: Detailed breakdown of prompt tokens (e.g., cached tokens).
-
-
-- `cache_creation_prompt_tokens` *integer*: For Anthropic models: tokens used to create the cache.
-
-
-**Example**
-
-```json
-{
-  "usage": {
-    "prompt_tokens": 150,
-    "completion_tokens": 85,
-    "total_tokens": 235,
-    "prompt_tokens_details": {
-      "cached_tokens": 10
-    }
-  }
-}
-```
-
-
-- `cost` *float*: Cost of the inference in US dollars. If not provided, will be calculated automatically based on model pricing.
-
-
-- `latency` *float*: Total request latency in seconds (replaces deprecated `generation_time`).
-
-<Note>
-Previously called `generation_time`. For backward compatibility, both field names are supported.
-</Note>
-
-
-- `time_to_first_token` *float*: Time to first token (TTFT) in seconds. Useful for streaming responses and voice AI applications.
-
-<Note>
-Previously called `ttft`. Both field names are supported.
-</Note>
-
-
-- `tokens_per_second` *float*: Generation speed in tokens per second.
-
-
-### Metadata
-
-Custom tracking and identification parameters for advanced analytics and filtering.
-
-
-- `metadata` *object*: You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering.
-
-
-**Example**
-
-```json
-{
-  "metadata": {
-    "language": "en",
-    "environment": "production",
-    "version": "v1.0.0",
-    "feature": "chat_support",
-    "user_tier": "premium"
-  }
-}
-```
-
-
-- `customer_identifier` *string*: An identifier for the customer that invoked this request. Helps with visualizing user activities. See [customer identifier details](/documentation/features/user-analytics/customer-identifier).
-
-
-**Example**
-
-```json
-"customer_identifier": "user_123"
-```
-
-
-- `customer_params` *object*: Extended customer information (alternative to individual customer fields).
-
-
-**Properties**
-
-
-- `customer_identifier` *string*: Customer identifier.
-
-
-- `name` *string*: Customer name.
-
-
-- `email` *string*: Customer email.
-
-
-**Example**
-
-```json
-{
-  "customer_params": {
-    "customer_identifier": "customer_123",
-    "name": "John Doe",
-    "email": "john.doe@example.com"
-  }
-}
-```
-
-
-- `thread_identifier` *string*: A unique identifier for the conversation thread. Useful for multi-turn conversations.
-
-
-- `custom_identifier` *string*: Same functionality as `metadata`, but indexed for faster querying.
-
-
-**Example**
-
-```json
-"custom_identifier": "ticket_12345"
-```
-
-
-- `group_identifier` *string*: Group identifier. Use to group related spans together.
-
-
-### Workflow & tracing
-
-Parameters for distributed tracing and workflow tracking.
-
-
-- `trace_unique_id` *string*: Unique identifier for the trace. Used to link multiple spans together in distributed tracing.
-
-
-- `span_workflow_name` *string*: Name of the workflow this span belongs to.
-
-
-- `span_name` *string*: Name of this specific span/task within the workflow.
-
-
-- `span_parent_id` *string*: ID of the parent span. Used to build the trace hierarchy.
-
-
-## Advanced parameters
-
-### Tool calls and function calling
-
-
-- `tools` *array*: A list of tools the model may call. Currently, only functions are supported as a tool.
-
-
-**Properties**
-
-
-- `type` *string* **required**: The type of the tool. Currently, only `function` is supported.
-
-
-- `function` *object* **required**: **Properties**
-
-
-- `name` *string* **required**: The name of the function.
-
-
-- `description` *string*: A description of what the function does.
-
-
-- `parameters` *object*: The parameters the function accepts.
-
-
-**Example**
-
-```json
-"tools": [
-    {
-        "type": "function",
-        "function": {
-            "name": "get_current_weather",
-            "description": "Get the current weather in a given location",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "location": {
-                        "type": "string",
-                        "description": "The city and state, e.g. San Francisco, CA"
-                    },
-                    "unit": {"type": "string", "enum": ["celsius", "fahrenheit"]}
-                },
-                "required": ["location"]
-            }
-        }
-    }
-]
-```
-
-
-- `tool_choice` *string | object*: Controls which (if any) tool is called by the model. Can be `"none"`, `"auto"`, or an object specifying a specific tool.
-
-
-**Example**
-
-```json
-"tool_choice": {
-    "type": "function",
-    "function": {
-        "name": "get_current_weather"
-    }
-}
-```
-
-
-### Response configuration
-
-
-- `response_format` *object*: Setting to `{ "type": "json_schema", "json_schema": {...} }` enables Structured Outputs.
-
-
-**Possible types**
-
-- **Text**: `{ "type": "text" }` - Default response format
-- **JSON Schema**: `{ "type": "json_schema", "json_schema": {...} }` - Structured outputs
-- **JSON Object**: `{ "type": "json_object" }` - Legacy JSON format
-
-
-### Model configuration
-
-
-- `temperature` *number*: Controls randomness in the output (0-2). Higher values produce more random responses.
-
-
-- `top_p` *number*: Nucleus sampling parameter. Alternative to temperature.
-
-
-- `frequency_penalty` *number*: Penalizes tokens based on their frequency in the text so far.
-
-
-- `presence_penalty` *number*: Penalizes tokens based on whether they appear in the text so far.
-
-
-- `max_tokens` *integer*: Maximum number of tokens to generate.
-
-
-- `stop` *array[string]*: Stop sequences where generation will stop.
-
-
-### Error handling and status
-
-
-- `status_code` *integer*: The HTTP status code for the request. Default is 200 (success).
-
-
-**Supported status codes**
-
-All valid HTTP status codes are supported: `200`, `201`, `400`, `401`, `403`, `404`, `429`, `500`, `502`, `503`, `504`, etc.
-
-
-- `error_message` *string*: Error message if the request failed. Default is empty string.
-
-
-- `warnings` *string | object*: Any warnings that occurred during the request.
-
-
-- `status` *string*: Request status. Common values: `"success"`, `"error"`.
-
-
-### Additional configuration
-
-
-- `stream` *boolean*: Whether the response was streamed.
-
-
-- `prompt_id` *string*: ID of the prompt template used. See [Prompts documentation](/documentation/features/prompt-management/manage-prompts).
-
-
-- `prompt_name` *string*: Name of the prompt template.
-
-
-- `is_custom_prompt` *boolean*: Whether the prompt is a custom prompt. Set to `true` if using custom `prompt_id`.
-
-
-- `timestamp` *string*: ISO 8601 timestamp when the request completed.
-
-
-**Example**
-
-```json
-"timestamp": "2025-01-01T10:30:00Z"
-```
-
-
-- `start_time` *string*: ISO 8601 timestamp when the request started.
-
-
-- `full_request` *object*: The full request object. Useful for logging additional configuration parameters.
-
-<Note>
-Tool calls and other nested objects will be automatically extracted from `full_request`.
-</Note>
-
-
-- `full_response` *object*: The full response object from the model provider.
-
-
-### Pricing configuration
-
-
-- `prompt_unit_price` *number*: Custom price per 1M prompt tokens. Used for self-hosted or fine-tuned models.
-
-
-**Example**
-
-```json
-"prompt_unit_price": 0.0042  // $0.0042 per 1M tokens
-```
-
-
-- `completion_unit_price` *number*: Custom price per 1M completion tokens. Used for self-hosted or fine-tuned models.
-
-
-**Example**
-
-```json
-"completion_unit_price": 0.0042  // $0.0042 per 1M tokens
-```
-
-
-### API controls
-
-
-- `respan_api_controls` *object*: Control the behavior of the Respan logging API.
-
-
-**Properties**
-
-
-- `block` *boolean*: If `false`, the server immediately returns initialization status without waiting for log completion.
-
-
-**Example**
-
-```json
-{
-  "respan_api_controls": {
-    "block": true
-  }
-}
-```
-
-
-- `positive_feedback` *boolean*: Whether the user liked the output. `true` means positive feedback.
+Span size limit: 20MB per payload.
 </dd>
 </dl>
 </dd>
@@ -950,7 +460,9 @@ Tool calls and other nested objects will be automatically extracted from `full_r
 <dd>
 
 ```typescript
-await client.logs.createSpan();
+await client.logs.createSpan({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -967,1284 +479,6 @@ await client.logs.createSpan();
 <dd>
 
 **request:** `Respan.CreateSpanRequest` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**requestOptions:** `LogsClient.RequestOptions` 
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">listSpans</a>({ ...params }) -> core.Page&lt;Record&lt;string, unknown&gt;, Respan.ListSpansResponse&gt;</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-The Spans List endpoint allows you to retrieve past spans with specified filters.
-
-## Response fields
-
-Each log in the response includes:
-
-### Universal fields (All Span Types)
-- **`input`** (string): JSON-serialized representation of the span's input data
-- **`output`** (string): JSON-serialized representation of the span's output data
-- **`log_type`** (string): Type of span (`"chat"`, `"embedding"`, `"workflow"`, etc.)
-
-### Evaluation Scores
-- **`scores`** (object): Map of evaluator scores `{ evaluator_id: score_data }`
-  - Each evaluator's score includes:
-    - **`evaluator_name`** (string): Name of the evaluator
-    - **`evaluator_slug`** (string): Slug identifier for the evaluator
-    - **`score_value`** (float): Numerical or boolean score value (booleans represented as 0.0 or 1.0)
-
-<Note>
-### Legacy compatibility
-For `log_type="chat"`, `"completion"`, `"text"`, or `"response"`:
-- **`prompt_messages`** (array): Full input messages array (extracted from `input`)
-- **`completion_message`** (object): Full output message object (extracted from `output`)
-
-For other span types (embedding, workflow, etc.), type-specific fields are extracted based on the `log_type`. See [log types](/documentation/resources/reference/data-model#log-types) for details.
-</Note>
-
-
-## Query parameters
-You can add these parameters to the **URL query string**.
-For example:
-```
-"https://api.respan.ai/api/request-logs/list/?page=1&sort_by=-id&is_test=false&all_envs=false&fetch_filters=false&page_size=1"
-```
-
-- `start_time` *string* **required**: The start time for filtering spans in ISO 8601 format. If not provided, defaults to 1 hour ago.
-  
-**Example**
-
-```json
-    {
-      "start_time": "2025-08-15T00:00:00" // ISO 8601 format
-    }
-    ```
-
-
-- `end_time` *string* **required**: The end time for filtering spans in ISO 8601 format. If not provided, defaults to current time.
-  
-**Example**
-
-```json
-    {
-      "end_time": "2025-08-16T00:00:00" // ISO 8601 format
-    }
-    ```
-
-
-- `sort_by` *string* **required**: The field to sort by. Default is `-id` (same as sort by `-timestamp`, but with better performance).
-  `-` is for descending order, if not provided, it will be in ascending order.
-  
-    
-**Properties**
-
-
-- `id` *string*: Sort by the ID of each request.
-
-        
-- `cost` *string*: Sort by the cost of each request.
-
-        
-- `time_to_first_token` *string*: TTFT - useful for Voice AI applications
-
-        
-- `latency` *string*: Generation time of each request.
-
-        
-- `prompt_tokens` *string*: Input / prompt tokens of each request.
-
-        
-- `completion_tokens` *string*: Output / completion tokens of each request.
-
-        
-- `all_tokens` *string*: Total tokens of each request.
-
-        
-" type="string">
-          Sort by evaluator score. Use the evaluator's UUID as the suffix. Example: `scores__d4f46e95-73ff-4166-8581-928c1a1b1589`
-
-
-    
-**Example**
-
-```json
-    {
-      "sort_by": "cost" //sort by cost in ascending order.
-    }
-    ```
-
-
-- `all_envs` *string*: Whether to include spans from all environments. `is_test` parameter will override this parameter.
-  Options: `true`, `false`.
-
-
-- `is_test` *string*: Whether the span is a test call or not. This parameter will override the `all_envs` parameter.
-  Options: `true`, `false`.
-
-
-- `fetch_filters` *string*: Whether to retrieve the available filtering options. Enabling this could slow down the response time.
-  Options: `true`, `false`.
-
-
-- `page_size` *number*: The number of spans to return per page. Maximum is 1000.
-
-
-- `page` *number*: The page number of the current spans.
-
-
-- `include_fields` *string*: Comma separated fields to be included in the response spans. This parameter allows you to specify which fields should be returned to improve performance and reduce response size.
-  <Note>
-    include_fields guarantees the listed fields will be present in each span item, but it does not enforce exclusivity. The API may still return additional fields required for the endpoint (e.g., identifiers, pagination-related fields, or internal metadata).
-  </Note>
-  
-**Example**
-
-```
-    include_fields=custom_identifier,customer_identifier,id,latency
-    ```
-
-
-## URL-based Filtering (Quick Filters)
-
-You can filter spans directly via URL query parameters. This is useful for sharing filtered views, bookmarking, or building dynamic filter links.
-
-### Basic Syntax
-
-**Simple filtering:**
-```
-?<field>=<value>
-```
-
-**Advanced filtering with operators:**
-```
-?<field>[value]=<value>&<field>[operator]=<operator>&<field>[connector]=<connector>
-```
-
-### Parameters
-
-- **`[value]`**: The filter value (required)
-- **`[operator]`**: Comparison operator (optional, defaults to `""` for equality)
-  - `""` (empty): Exact match (is)
-  - `"not"`: Not equal (is not)
-- **`[connector]`**: Logic connector (optional, defaults to `"AND"`)
-  - `"AND"`: Combine with previous filter using AND
-  - `"OR"`: Combine with previous filter using OR
-
-### Field Auto-Detection
-
-The system automatically detects how to handle each URL parameter:
-
-1. **Pagination/Sort parameters**: Skipped (page, page_size, sort_by, etc.)
-2. **Metadata fields starting with "metadata__"**: Filter custom metadata
-3. **Known span fields**: Filter directly on that field
-4. **Unknown fields**: Treated as custom metadata (auto-prefix "metadata__")
-
-### Known span fields
-
-These fields can be filtered directly without the `metadata__` prefix:
-
-- **Identifiers**: `customer_identifier`, `custom_identifier`, `thread_identifier`, `prompt_id`, `unique_id`
-- **Tracing**: `trace_unique_id`, `span_name`, `span_workflow_name`
-- **Provider/Model**: `model`, `deployment_name`, `provider_id`
-- **Status**: `status_code`, `status`, `error_message`
-- **Config**: `environment`, `log_type`, `stream`, `temperature`, `max_tokens`
-- **Metrics**: `cost`, `latency`, `tokens_per_second`, `time_to_first_token`, `prompt_tokens`, `completion_tokens`, `total_request_tokens`
-
-### Map-type Fields (Double Underscore Prefix)
-
-- **Custom metadata**: `metadata__<key>` - Filter on custom metadata properties
-- **Evaluator scores**: `scores__<evaluator_id>` - Filter/sort by evaluation scores (see below)
-
-### URL Filter Examples
-
-
-  
-**Filter by customer identifier**
-
-```bash
-    POST /api/request-logs/list/?customer_identifier=user_123
-    ```
-
-
-  
-**Filter with operator (status code not equal to 200)**
-
-```bash
-    POST /api/request-logs/list/?status_code[value]=200&status_code[operator]=not
-    ```
-
-
-  
-**Filter by custom metadata (auto-detected)**
-
-```bash
-    # This automatically becomes: metadata__event_id = "xxx"
-    POST /api/request-logs/list/?event_id=xxx
-    ```
-
-
-  
-**Explicit metadata filter**
-
-```bash
-    POST /api/request-logs/list/?metadata__user_type=premium
-    ```
-
-
-  
-**Multiple filters with OR logic**
-
-```bash
-    # (status_code = 200) OR (metadata__priority != "low")
-    POST /api/request-logs/list/?status_code[value]=200&status_code[connector]=OR&priority[value]=low&priority[operator]=not&priority[connector]=OR
-    ```
-
-
-  
-**Mixed known and unknown fields**
-
-```bash
-    # customer_identifier = "abc" AND metadata__event_id = "xxx" AND model = "gpt-4"
-    POST /api/request-logs/list/?customer_identifier=abc&event_id=xxx&model=gpt-4
-    ```
-
-
-### Combining Multiple Filters
-
-Multiple URL filters can be combined. All filters are joined with AND logic by default, or you can use the `[connector]` parameter for OR logic.
-
-
-**Example: Combined filters**
-
-```bash
-  # Filter by customer identifier AND status code
-  curl -X GET "https://api.respan.ai/api/request-logs/list/?customer_identifier=user_123&status_code=200&page_size=10" \
-    -H "Authorization: Bearer YOUR_API_KEY"
-  ```
-
-  ```bash
-  # Using operator syntax for advanced filtering
-  curl -X GET "https://api.respan.ai/api/request-logs/list/?customer_identifier=user_123&cost[value]=0.01&cost[operator]=gte" \
-    -H "Authorization: Bearer YOUR_API_KEY"
-  ```
-
-
-### Limitations
-
-- Simple `?field=value` syntax supports only equality (`""`) and not-equal (`"not"`) operators
-- For complex operators (`gt`, `gte`, `lt`, `lte`, `contains`, etc.), use the bracket syntax: `?field[value]=X&field[operator]=gt`
-- Each field can only have one value in URL (no arrays)
-- All URL values are treated as strings
-
-## Sorting and Filtering by Evaluation Scores
-
-You can sort and filter spans by evaluator scores using the `scores__` prefix pattern (consistent with `metadata__` filtering).
-
-### Sorting by Scores
-
-```bash
-# Sort by a specific evaluator (use evaluator_id from scores object)
-?sort_by=-scores__abc-123-def-456  # Descending (highest scores first)
-?sort_by=scores__abc-123-def-456   # Ascending (lowest scores first)
-```
-
-**How to find your evaluator_id:**
-- The `evaluator_id` is the key in the `scores` object returned in span responses
-- It's the same as the UUID of the evaluator in your organization
-- Example: If your scores object has `"d4f46e95-73ff-4166-8581-928c1a1b1589": {...}`, use `sort_by=-scores__d4f46e95-73ff-4166-8581-928c1a1b1589`
-
-### Filtering by Scores
-
-Use POST body filters to filter spans by score values:
-
-
-  
-**Filter spans with score greater than 4.0**
-
-```bash
-    curl -X POST "https://api.respan.ai/api/request-logs/list/" \
-      -H "Authorization: Bearer YOUR_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "filters": {
-          "scores__abc-123-def-456": {
-            "operator": "gt",
-            "value": [4.0]
-          }
-        }
-      }'
-    ```
-
-
-  
-**Filter spans with score less than or equal to 2.0**
-
-```bash
-    curl -X POST "https://api.respan.ai/api/request-logs/list/" \
-      -H "Authorization: Bearer YOUR_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "filters": {
-          "scores__abc-123-def-456": {
-            "operator": "lte",
-            "value": [2.0]
-          }
-        }
-      }'
-    ```
-
-
-**Supported operators for score filters:**
-- `""` (empty): Equal to
-- `"gt"`: Greater than
-- `"gte"`: Greater than or equal
-- `"lt"`: Less than
-- `"lte"`: Less than or equal
-- `"not"`: Not equal to
-
-**Note:** Score filtering and sorting leverage ClickHouse Map type indexes for efficient queries on large datasets.
-
-## Body parameters
-You can add these parameters to the **request body**:
-```python
-url = "https://api.respan.ai/api/request-logs/list/"
-headers = {
-    "Authorization": f"Bearer {YOUR_RESPAN_API_KEY}",
-}
-data = {
-    "filters":    {
-      "cost": {
-        "operator": "gt",
-        "value": [0.01]
-      },
-    }
-}
-response = requests.post(url, headers=headers, json=data)
-```
-
-
-- `filters` *object*: The filters to be applied to the spans. For available options in the response body, use the `fetch_filters` parameter.
-
-<Note>If you want to filter your custom properties, you should add `metadata__`+ your custom property name. For example, if you want to filter your custom property `my_custom_property`, you should add `metadata__my_custom_property` to the filters.</Note>
-
-**Example**
-
-```json
-    {
-      "name_of_metric": {
-        "operator": "gt",
-        "value": [100]
-      },
-    }
-```
-
-
-- `operator` *string* **required**: Default is "" (equal).
-  
-  <Note>
-  For a complete list of filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-  </Note>
-  
-  
-**Properties**
-
-
-- ` ` *string*: Equal
-            
-**Example**
-
-```json
-            {
-              "name_of_metric": {
-                "operator": "", // equal
-                "value": [100]
-              },
-            }
-            ```
-
-        
-- `iexact` *string*: case insensitive equal
-
-        
-- `lt` *string*: Less than
-
-        
-- `lte` *string*: Less than or equal
-
-        
-- `gt` *string*: Greater than
-
-        
-- `gte` *string*: Greater than or equal
-
-        
-- `contains` *string*: Contains
-
-        
-- `endswith` *string*: Ends with
-
-        
-- `startswith` *string*: Starts with
-
-        
-- `in` *string*: Can be used in arrays or text
-
-        
-- `isnull` *string*: Check if the field is null
-
-        
-- `icontains` *string*: Case insensitive contains
-
-        
-- `not` *string*: Not equal
-
-
-```python Python
-url = "https://api.respan.ai/api/request-logs/list/?page=1&sort_by=-id&is_test=false&all_envs=false&fetch_filters=false&page_size=1"
-
-
-from urllib.parse import urlencode
-params = {
-    "page": 1,
-    "sort_by": "-id",
-    "is_test": "false",
-    "all_envs": "false",
-    "fetch_filters": "false",
-    "page_size": 1
-}
-url = f"https://api.respan.ai/api/request-logs/list/?{urlencode(params)}"
-headers = {
-    "Authorization": f"Bearer {YOUR_RESPAN_API_KEY}",
-}
-data = {
-    "filters": {}
-}
-response = requests.post(url, headers=headers, json=data)
-```
-
-```typescript TypeScript
-const url = 'https://api.respan.ai/api/request-logs/list/';
-
-const params = new URLSearchParams({
-    page: '1',
-    sort_by: '-id',
-    is_test: 'false',
-    all_envs: 'false',
-    fetch_filters: 'false',
-    page_size: '1'
-}).toString();
-
-const fullUrl = `${url}?${params}`;
-
-const headers = {
-    'Authorization': `Bearer ${YOUR_RESPAN_API_KEY}`,
-    'Content-Type': 'application/json'
-};
-
-const data = {
-    filters: {}
-};
-
-fetch(fullUrl, {
-    method: 'POST',
-    headers: headers,
-    body: JSON.stringify(data)
-})
-.then(response => response.json())
-.then(data => {
-    console.log(data);
-})
-```
-```bash cURL
-curl -X POST "https://api.respan.ai/api/request-logs/list/?page=1&sort_by=-id&is_test=false&all_envs=false&fetch_filters=false&page_size=1" \
--H "Authorization: Bearer YOUR_RESPAN_API_KEY" \
--H "Content-Type: application/json" \
--d '{"filters": {}}'
-
-```
-
-```bash cURL (with URL filters)
-# Filter by customer identifier using URL parameter
-curl -X GET "https://api.respan.ai/api/request-logs/list/?customer_identifier=user_123&page_size=10" \
--H "Authorization: Bearer YOUR_RESPAN_API_KEY"
-```
-
-```bash cURL (URL filters + POST body)
-# Combine URL and POST body filters
-curl -X POST "https://api.respan.ai/api/request-logs/list/?customer_identifier=user_123&event_id=xxx" \
--H "Authorization: Bearer YOUR_RESPAN_API_KEY" \
--H "Content-Type: application/json" \
--d '{
-  "filters": {
-    "cost": {
-      "operator": "gte",
-      "value": [0.01]
-    }
-  }
-}'
-```
-
-```bash cURL (custom metadata via URL)
-# Filter by custom metadata fields
-curl -X GET "https://api.respan.ai/api/request-logs/list/?user_tier=premium&department=sales" \
--H "Authorization: Bearer YOUR_RESPAN_API_KEY"
-```
-
-
-```json
-{
-    "count": 1250,
-    "next": "https://api.respan.ai/api/request-logs/list/?page=2",
-    "previous": null,
-    "results": [
-       {
-        "unique_id": "xxxxx",
-        "organization_key__name": "Respan Default",
-        "organization": "Respan",
-        "user": "hendrix@respan.ai",
-        "is_example": false,
-        "status": "success",
-        "log_type": "chat",
-        
-        // Universal fields (all span types)
-        "input": "[{\"role\":\"system\",\"content\":\"You are a helpful assistant\"},{\"role\":\"user\",\"content\":\"What is Respan?\"}]",
-        "output": "{\"role\":\"assistant\",\"content\":\"Respan is a unified DevOps platform for AI products.\"}",
-        
-        // Type-specific fields (extracted from input/output for chat types)
-        "prompt_messages": [
-                {
-                    "role": "system",
-                    "content": "You are a helpful assistant"
-                },
-                {
-                    "role": "user",
-                    "content": "What is Respan?"
-                }
-        ],
-        "completion_message": {
-                "role": "assistant",
-                "content": "Respan is a unified DevOps platform for AI products."
-        },
-        
-        // Telemetry
-        "prompt_tokens": 452,
-        "completion_tokens": 89,
-        "cost": 0.0005869,
-        "latency": 1.2114145755767822,
-        "time_to_first_token": null,
-        "tokens_per_second": 73.4,
-        "routing_time": 0.0,
-        
-        // Model info
-        "model": "gpt-3.5-turbo",
-        "foundation_model": "gpt-3.5-turbo",
-        "provider_id": "openai",
-        
-        // Function calling
-        "tool_choice": null,
-        "tools": null,
-        "tool_calls": null,
-        
-        // Metadata
-        "timestamp": "2024-06-24T21:33:06.601353Z",
-        "metadata": {
-            // any custom params you passed
-        },
-        "customer_identifier": "123456",
-        "customer_email": "",
-        "thread_identifier": null,
-        "custom_identifier": null,
-        "trace_unique_id": null,
-        
-        // Evaluation Scores
-        "scores": {
-            "evaluator-id-123": {
-                "evaluator_name": "Response Quality",
-                "evaluator_slug": "response_quality",
-                "score_value": 4.5
-            }
-        },
-        
-        // Status
-        "failed": false,
-        "stream": false,
-        "status_code": 200,
-        "used_custom_credential": false
-       }
-    ]
-}
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```typescript
-const pageableResponse = await client.logs.listSpans({
-    start_time: "start_time",
-    end_time: "end_time",
-    sort_by: "sort_by",
-    operator: "operator"
-});
-for await (const item of pageableResponse) {
-    console.log(item);
-}
-
-// Or you can manually iterate page-by-page
-let page = await client.logs.listSpans({
-    start_time: "start_time",
-    end_time: "end_time",
-    sort_by: "sort_by",
-    operator: "operator"
-});
-while (page.hasNextPage()) {
-    page = page.getNextPage();
-}
-
-// You can also access the underlying response
-const response = page.response;
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**request:** `Respan.ListSpansRequest` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**requestOptions:** `LogsClient.RequestOptions` 
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">getSpansSummary</a>({ ...params }) -> Respan.GetSpansSummaryResponse</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-The Spans Summary endpoint returns aggregated statistics for spans matching the given filters. This is useful for getting quick insights into your LLM usage without fetching all individual spans.
-
-<Note>
-Both `GET` and `POST` methods are supported. `POST` is recommended when using complex filters.
-</Note>
-
-## Query parameters
-
-Same parameters as the [List spans endpoint](/api-reference/observe/logs/list-spans):
-
-
-- `start_time` *string*: The start time for filtering spans in ISO 8601 format. If not provided, defaults to 1 hour ago.
-  
-**Example**
-
-```json
-    {
-      "start_time": "2025-08-15T00:00:00Z"
-    }
-    ```
-
-
-- `end_time` *string*: The end time for filtering spans in ISO 8601 format. If not provided, defaults to current time.
-  
-**Example**
-
-```json
-    {
-      "end_time": "2025-08-16T00:00:00Z"
-    }
-    ```
-
-
-- `all_envs` *string*: Whether to include spans from all environments. `is_test` parameter will override this parameter.
-  Options: `true`, `false`.
-
-
-- `is_test` *string*: Whether to include test spans only. This parameter will override the `all_envs` parameter.
-  Options: `true`, `false`.
-
-
-## Body parameters
-
-You can add filter parameters to the request body (same as [List spans endpoint](/api-reference/observe/logs/list-spans)):
-
-
-- `filters` *object*: The filters to be applied to the spans.
-
-<Note>
-If you want to filter your custom properties, add `metadata__` + your custom property name. For example, to filter `my_custom_property`, use `metadata__my_custom_property`.
-
-For a complete list of filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-</Note>
-
-
-**Example**
-
-```json
-    {
-      "model": {
-        "operator": "",
-        "value": ["gpt-4o"]
-      },
-      "cost": {
-        "operator": "gte",
-        "value": [0.01]
-      }
-    }
-  ```
-
-
-## URL-based Filtering
-
-Just like the List spans endpoint, you can use URL parameters for quick filtering:
-
-```bash
-# Filter summary by customer
-GET /api/request-logs/summary/?customer_identifier=user_123
-
-# Filter by custom metadata
-GET /api/request-logs/summary/?user_tier=premium&department=sales
-```
-
-See the [List spans endpoint](/api-reference/observe/logs/list-spans#url-based-filtering-quick-filters) for complete URL filtering documentation.
-
-## Response
-
-All fields are returned at the top level (consistent with experiments API format):
-
-
-  Total cost in USD for all filtered spans.
-
-
-  Total tokens (prompt + completion) for all filtered spans.
-
-
-  Total number of requests matching the filters.
-
-
-  Aggregated score summaries grouped by evaluator_id. Each evaluator includes:
-
-  
-    
-      UUID of the evaluator
-    
-
-    
-      URL-friendly identifier for the evaluator
-    
-
-    
-      Display name of the evaluator
-    
-
-    
-      Type of score: `"numerical"`, `"percentage"`, or `"boolean"`
-    
-
-    
-      Average score for numerical/percentage evaluators. `null` for boolean evaluators.
-    
-
-    
-      Count of true values for boolean evaluators. `null` for numerical/percentage evaluators.
-    
-
-    
-      Count of false values for boolean evaluators. `null` for numerical/percentage evaluators.
-    
-  
-
-
-<Note>
-**Score Type Behavior:**
-- **Numerical/Percentage evaluators**: Only `avg_score` is populated
-- **Boolean evaluators**: Only `true_count` and `false_count` are populated
-- **Other types**: String, categorical, and JSON evaluators are not included in aggregations
-</Note>
-
-
-```python Python
-
-
-url = "https://api.respan.ai/api/request-logs/summary/"
-headers = {
-    "Authorization": f"Bearer {YOUR_RESPAN_API_KEY}",
-    "Content-Type": "application/json"
-}
-params = {
-    "start_time": "2025-12-01T00:00:00Z",
-    "end_time": "2025-12-31T23:59:59Z"
-}
-data = {
-    "filters": {
-        "model": {
-            "operator": "",
-            "value": ["gpt-4o"]
-        }
-    }
-}
-
-response = requests.post(url, headers=headers, params=params, json=data)
-print(response.json())
-```
-
-```typescript TypeScript
-const url = 'https://api.respan.ai/api/request-logs/summary/';
-
-const params = new URLSearchParams({
-    start_time: '2025-12-01T00:00:00Z',
-    end_time: '2025-12-31T23:59:59Z'
-});
-
-const headers = {
-    'Authorization': `Bearer ${YOUR_RESPAN_API_KEY}`,
-    'Content-Type': 'application/json'
-};
-
-const data = {
-    filters: {
-        model: {
-            operator: '',
-            value: ['gpt-4o']
-        }
-    }
-};
-
-fetch(`${url}?${params}`, {
-    method: 'POST',
-    headers: headers,
-    body: JSON.stringify(data)
-})
-.then(response => response.json())
-.then(data => console.log(data));
-```
-
-```bash cURL
-curl -X POST "https://api.respan.ai/api/request-logs/summary/?start_time=2025-12-01T00:00:00Z&end_time=2025-12-31T23:59:59Z" \
--H "Authorization: Bearer YOUR_RESPAN_API_KEY" \
--H "Content-Type: application/json" \
--d '{
-  "filters": {
-    "model": {
-      "operator": "",
-      "value": ["gpt-4o"]
-    }
-  }
-}'
-```
-
-```bash cURL (GET with URL filters)
-# Quick summary with URL filters
-curl -X GET "https://api.respan.ai/api/request-logs/summary/?customer_identifier=user_123&start_time=2025-12-01T00:00:00Z" \
--H "Authorization: Bearer YOUR_RESPAN_API_KEY"
-```
-
-
-```json 200 OK
-{
-  "total_cost": 15.67,
-  "total_tokens": 1250000,
-  "number_of_requests": 8453,
-  "scores": {
-    "550e8400-e29b-41d4-a716-446655440000": {
-      "evaluator_id": "550e8400-e29b-41d4-a716-446655440000",
-      "evaluator_slug": "quality_v1",
-      "evaluator_name": "Response Quality",
-      "score_value_type": "numerical",
-      "avg_score": 4.2,
-      "true_count": null,
-      "false_count": null
-    },
-    "661e9511-f3ab-52e5-b827-557766551111": {
-      "evaluator_id": "661e9511-f3ab-52e5-b827-557766551111",
-      "evaluator_slug": "accuracy_v1",
-      "evaluator_name": "Factual Accuracy",
-      "score_value_type": "boolean",
-      "avg_score": null,
-      "true_count": 150,
-      "false_count": 10
-    }
-  }
-}
-```
-
-
-## Use Cases
-
-
-  
-**Monitor monthly costs**
-
-```python
-    # Get total cost for the current month
-    import requests
-    from datetime import datetime
-    
-    start_of_month = datetime.now().replace(day=1, hour=0, minute=0, second=0).isoformat() + "Z"
-    
-    response = requests.get(
-        "https://api.respan.ai/api/request-logs/summary/",
-        headers={"Authorization": f"Bearer {YOUR_API_KEY}"},
-        params={
-            "start_time": start_of_month,
-            "environment": "prod"
-        }
-    )
-    
-    data = response.json()
-    print(f"Monthly cost: ${data['total_cost']:.2f}")
-    print(f"Total requests: {data['number_of_requests']}")
-    
-    # Access score summaries
-    if "scores" in data:
-        for evaluator_id, score_data in data["scores"].items():
-            print(f"{score_data['evaluator_name']}: avg={score_data.get('avg_score', 'N/A')}")
-    ```
-
-
-  
-**Compare model costs**
-
-```python
-    # Compare costs between different models
-    models = ["gpt-4o", "gpt-4o-mini", "claude-3-5-sonnet-20241022"]
-    
-    for model in models:
-        response = requests.post(
-            "https://api.respan.ai/api/request-logs/summary/",
-            headers={"Authorization": f"Bearer {YOUR_API_KEY}"},
-            json={
-                "filters": {
-                    "model": {
-                        "operator": "",
-                        "value": [model]
-                    }
-                }
-            }
-        )
-        data = response.json()
-        print(f"{model}: ${data['total_cost']:.2f}")
-    ```
-
-
-  
-**Track customer usage**
-
-```python
-    # Get summary for a specific customer
-    response = requests.get(
-        "https://api.respan.ai/api/request-logs/summary/",
-        headers={"Authorization": f"Bearer {YOUR_API_KEY}"},
-        params={
-            "customer_identifier": "customer_123",
-            "start_time": "2025-12-01T00:00:00Z"
-        }
-    )
-    
-    data = response.json()
-    print(f"Customer cost: ${data['total_cost']:.2f}")
-    print(f"Customer requests: {data['number_of_requests']}")
-    ```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```typescript
-await client.logs.getSpansSummary();
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**request:** `Respan.GetSpansSummaryRequest` 
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**requestOptions:** `LogsClient.RequestOptions` 
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">retrieveSpan</a>({ ...params }) -> Respan.RetrieveSpanResponse</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-The Get Span endpoint allows you to retrieve complete information about a specific span by its unique ID, including:
-- Full input/output content (`input` and `output` fields)
-- Type-specific fields extracted based on `log_type`
-- Credit and budget check results (`limit_info`)
-- Evaluation scores
-- Complete request/response metadata
-
-## Response fields
-
-Each span in the response includes:
-
-### Universal fields (All Span Types)
-- **`input`** (string): JSON-serialized representation of the span's input data
-- **`output`** (string): JSON-serialized representation of the span's output data
-- **`log_type`** (string): Type of span (`"chat"`, `"embedding"`, `"workflow"`, etc.)
-
-
-<Note>
-### Legacy compatibility
-For `log_type="chat"`, `"completion"`, `"text"`, or `"response"`:
-- **`prompt_messages`** (array): Full input messages array (extracted from `input`)
-- **`completion_message`** (object): Full output message object (extracted from `output`)
-
-For other span types (embedding, workflow, etc.), type-specific fields are extracted based on the `log_type`. See [span types](/documentation/resources/reference/data-model#log-types) for details.
-</Note>
-
-<Note>
-You should first get the span list, and based on the unique_id in the list, retrieve the specific span. Learn more about the [span list endpoint](/api-reference/observe/logs/list-spans).
-</Note>
-
-## Credit and Budget Information
-
-Every span includes credit and budget check information in the `respan_params.limit_info` field (available in the detail endpoint only).
-
-### What is `limit_info`?
-
-When you make an LLM request, Respan checks:
-1. **Organization Credits**: Your organization's remaining credit balance
-2. **Customer Budgets**: Per-customer spending limits (if configured)
-
-The `limit_info` object shows the results of these checks.
-
-### Structure
-
-```json
-{
-  "limit_info": {
-    "is_allowed": true,
-    "limits": [
-      {
-        "name": "org_credits",
-        "current_value": 29.99,
-        "new_value": 29.98,
-        "limit_value": 0.0,
-        "is_within_limit": true
-      },
-      {
-        "name": "customer_budget",
-        "current_value": 8.50,
-        "new_value": 8.49,
-        "limit_value": 10.0,
-        "is_within_limit": true
-      }
-    ]
-  }
-}
-```
-
-### Fields Explained
-
-- **`is_allowed`**: Whether the request was allowed to proceed (all limits passed)
-- **`limits`**: Array of individual limit check results
-  - **`name`**: Type of limit - `"org_credits"` or `"customer_budget"`
-  - **`current_value`**: Balance before this request (USD)
-  - **`new_value`**: Balance after this request (USD)
-  - **`limit_value`**: Minimum required balance (USD)
-  - **`is_within_limit`**: Whether this specific check passed
-
-### Use Cases
-
-- **Monitor spending**: Track credit usage per request
-- **Debug rejections**: Understand why a request was blocked
-- **Customer analytics**: Analyze per-customer spending patterns
-- **Budget alerts**: Build custom alerts when approaching limits
-
-
-  
-**Example: Request Allowed**
-
-```json
-    {
-      "is_allowed": true,
-      "limits": [
-        {
-          "name": "org_credits",
-          "current_value": 50.00,
-          "new_value": 49.98,
-          "limit_value": 0.0,
-          "is_within_limit": true
-        }
-      ]
-    }
-    ```
-    *Request succeeded. Organization had $50 in credits, now has $49.98 after this $0.02 request.*
-
-
-  
-**Example: Request Blocked**
-
-```json
-    {
-      "is_allowed": false,
-      "limits": [
-        {
-          "name": "customer_budget",
-          "current_value": 9.99,
-          "new_value": 9.99,
-          "limit_value": 10.0,
-          "is_within_limit": false
-        }
-      ]
-    }
-    ```
-    *Request blocked. Customer has used $9.99 of their $10 budget, not enough for this request.*
-
-
-## Path parameters
-
-
-- `unique_id` *string* **required**: The unique ID of the log to get.
-
-
-```python
-
-
-url = "https://api.respan.ai/api/request-logs/{{unique_id}}/"
-
-payload = ""
-headers = {
-  'Authorization': 'Bearer {{your_api_key}}'
-}
-
-response = requests.request("GET", url, headers=headers, data=payload)
-
-print(response.text)
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```typescript
-await client.logs.retrieveSpan({
-    unique_id: "unique_id"
-});
-
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**request:** `Respan.RetrieveSpanRequest` 
     
 </dd>
 </dl>
@@ -2520,7 +754,10 @@ curl -X POST "https://api.respan.ai/api/traces/ingest/" \
 
 ```typescript
 await client.logs.ingestSpansFromTraces({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -2537,7 +774,7 @@ await client.logs.ingestSpansFromTraces({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.IngestSpansFromTracesRequest` 
     
 </dd>
 </dl>
@@ -2546,6 +783,361 @@ await client.logs.ingestSpansFromTraces({
 <dd>
 
 **requestOptions:** `LogsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">listSpans</a>({ ...params }) -> core.Page&lt;Record&lt;string, unknown&gt;, Respan.ListSpansResponse&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieve spans matching the specified filters with pagination. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference) for full filter syntax.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+const pageableResponse = await client.logs.listSpans({
+    Authorization: "Bearer sk_live_xxxxx",
+    sort_by: "-cost",
+    start_time: "2025-01-01T00:00:00Z",
+    end_time: "2025-01-31T23:59:59Z",
+    environment: "production",
+    operator: "AND"
+});
+for await (const item of pageableResponse) {
+    console.log(item);
+}
+
+// Or you can manually iterate page-by-page
+let page = await client.logs.listSpans({
+    Authorization: "Bearer sk_live_xxxxx",
+    sort_by: "-cost",
+    start_time: "2025-01-01T00:00:00Z",
+    end_time: "2025-01-31T23:59:59Z",
+    environment: "production",
+    operator: "AND"
+});
+while (page.hasNextPage()) {
+    page = page.getNextPage();
+}
+
+// You can also access the underlying response
+const response = page.response;
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListSpansRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `LogsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">retrieveSpan</a>({ ...params }) -> Respan.RetrieveSpanResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieve a span by its unique ID. Returns the full span including input, output, metrics, metadata, and trace context.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.logs.retrieveSpan({
+    Authorization: "Bearer sk_live_xxxxx",
+    unique_id: "unique_id"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.RetrieveSpanRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `LogsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">patchLogSpan</a>({ ...params }) -> void</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Update mutable fields of a span. Supports pinning, feedback, notes, and metadata.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.logs.patchLogSpan({
+    Authorization: "Bearer sk_live_xxxxx",
+    unique_id: "unique_id"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.PatchLogSpanRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `LogsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.logs.<a href="/src/api/resources/logs/client/Client.ts">getSpansSummary</a>({ ...params }) -> Respan.GetSpansSummaryResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Get aggregated statistics for spans matching the given filters. Returns metrics like total count, cost, tokens, and latency.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.logs.getSpansSummary({
+    Authorization: "Bearer sk_live_xxxxx",
+    start_time: "2025-01-01T00:00:00Z",
+    end_time: "2025-01-31T23:59:59Z",
+    environment: "production"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.GetSpansSummaryRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `LogsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Health
+<details><summary><code>client.health.<a href="/src/api/resources/health/client/Client.ts">check</a>({ ...params }) -> Respan.HealthCheckResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Check the health status of the Respan API. Returns the current server status and API version. This endpoint does not require authentication.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.health.check({
+    Authorization: "Bearer sk_live_xxxxx"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.HealthCheckRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `HealthClient.RequestOptions` 
     
 </dd>
 </dl>
@@ -2761,7 +1353,10 @@ curl -X POST "https://api.respan.ai/api/traces/list/?start_time=2024-01-15T00:00
 
 ```typescript
 await client.traces.list({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -2778,7 +1373,7 @@ await client.traces.list({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.TracesListRequest` 
     
 </dd>
 </dl>
@@ -2988,6 +1583,7 @@ The `span_tree` field contains an array of root-level spans. Each span can have 
 
 ```typescript
 await client.traces.retrieveTrace({
+    Authorization: "Bearer sk_live_xxxxx",
     trace_unique_id: "trace_unique_id"
 });
 
@@ -3142,6 +1738,7 @@ curl -X DELETE "https://api.respan.ai/api/traces/trace_abc123/?start_time=2024-0
 
 ```typescript
 await client.traces.deleteTrace({
+    Authorization: "Bearer sk_live_xxxxx",
     trace_unique_id: "trace_unique_id"
 });
 
@@ -3307,7 +1904,10 @@ curl -X POST "https://api.respan.ai/clickhouse/traces/summary/?start_time=2024-0
 
 ```typescript
 await client.traces.retrieveTracesSummary({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -3324,7 +1924,7 @@ await client.traces.retrieveTracesSummary({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.RetrieveTracesSummaryRequest` 
     
 </dd>
 </dl>
@@ -3563,6 +2163,7 @@ curl -X POST "https://api.respan.ai/api/traces/bulk-delete/?environment=staging"
 
 ```typescript
 await client.traces.bulkDeleteTraces({
+    Authorization: "Bearer sk_live_xxxxx",
     filters: {
         "key": "value"
     }
@@ -3925,7 +2526,10 @@ Prerequisites for successful ingestion:
 
 ```typescript
 await client.traces.ingestTracesFromLogs({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -3942,7 +2546,7 @@ await client.traces.ingestTracesFromLogs({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.IngestTracesFromLogsRequest` 
     
 </dd>
 </dl>
@@ -4203,6 +2807,7 @@ curl -X POST "https://api.respan.ai/api/v2/traces" \
 
 ```typescript
 await client.traces.ingestTracesViaOtlp({
+    Authorization: "Bearer sk_live_xxxxx",
     resourceSpans: ["resourceSpans"]
 });
 
@@ -4387,13 +2992,17 @@ print(response.text)
 <dd>
 
 ```typescript
-const pageableResponse = await client.threads.list();
+const pageableResponse = await client.threads.list({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 for await (const item of pageableResponse) {
     console.log(item);
 }
 
 // Or you can manually iterate page-by-page
-let page = await client.threads.list();
+let page = await client.threads.list({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 while (page.hasNextPage()) {
     page = page.getNextPage();
 }
@@ -4545,13 +3154,17 @@ curl "https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_s
 <dd>
 
 ```typescript
-const pageableResponse = await client.users.list();
+const pageableResponse = await client.users.list({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 for await (const item of pageableResponse) {
     console.log(item);
 }
 
 // Or you can manually iterate page-by-page
-let page = await client.users.list();
+let page = await client.users.list({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 while (page.hasNextPage()) {
     page = page.getNextPage();
 }
@@ -4736,13 +3349,17 @@ curl -X POST "https://api.respan.ai/api/users/list/" \
 <dd>
 
 ```typescript
-const pageableResponse = await client.users.search();
+const pageableResponse = await client.users.search({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 for await (const item of pageableResponse) {
     console.log(item);
 }
 
 // Or you can manually iterate page-by-page
-let page = await client.users.search();
+let page = await client.users.search({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 while (page.hasNextPage()) {
     page = page.getNextPage();
 }
@@ -4891,6 +3508,7 @@ curl "https://api.respan.ai/api/users/user_123/" \
 
 ```typescript
 await client.users.retrieveUser({
+    Authorization: "Bearer sk_live_xxxxx",
     customer_identifier: "customer_identifier"
 });
 
@@ -5002,6 +3620,7 @@ Returns `204 No Content` on success.
 
 ```typescript
 await client.users.deleteUser({
+    Authorization: "Bearer sk_live_xxxxx",
     customer_identifier: "customer_identifier"
 });
 
@@ -5191,6 +3810,7 @@ To remove a budget limit, set `period_budget` to `null`.
 
 ```typescript
 await client.users.updateUser({
+    Authorization: "Bearer sk_live_xxxxx",
     customer_identifier: "customer_identifier"
 });
 
@@ -5632,6 +4252,80 @@ response_format={
 - `parallel_tool_calls` *boolean*: Whether to enable parallel function calling during tool use.
 
 
+## How to pass Respan parameters
+
+Respan parameters can be passed in **three ways**. All can be used simultaneously; later layers override earlier ones.
+
+### 1. Top-level body fields (simplest)
+
+Most Respan params are accepted directly at the top level of the request body alongside standard OpenAI fields:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.respan.ai/api/",
+    api_key="YOUR_API_KEY",
+)
+
+response = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": "Hello"}],
+    extra_body={
+        "customer_identifier": "user_123",
+        "metadata": {"feature": "chatbot"},
+    },
+)
+```
+
+### 2. Nested under `respan_params` (explicit namespacing)
+
+For clarity or when using the standard API (not OpenAI SDK), nest under `respan_params`:
+
+```json
+{
+  "model": "gpt-4o",
+  "messages": [{"role": "user", "content": "Hello"}],
+  "respan_params": {
+    "customer_identifier": "user_123",
+    "metadata": {"session": "abc"},
+    "disable_log": false
+  }
+}
+```
+
+**Legacy name:** `keywordsai_params` is still accepted and merged into `respan_params`.
+
+### 3. Header (base64-encoded JSON)
+
+Send a `X-Data-Respan-Params` header with base64-encoded JSON:
+
+```bash
+PARAMS=$(echo -n '{"customer_identifier":"user_123","disable_log":false}' | base64)
+
+curl -X POST https://api.respan.ai/api/chat/completions \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "X-Data-Respan-Params: $PARAMS" \
+  -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+**Legacy header:** `X-Data-Keywordsai-Params` is still accepted.
+
+### Merge order
+
+When multiple layers are used:
+
+```
+final = {**header_params, **body_respan_params, **body_top_level}
+```
+
+Body top-level wins over nested `respan_params`, which wins over header.
+
+
+<Note>
+All Respan parameters documented below are accepted by every gateway endpoint: Chat Completions, Responses API, Embeddings, Audio (transcriptions/speech), Anthropic passthrough, Google AI passthrough, AssemblyAI passthrough, and Batch API.
+</Note>
+
 ## Respan parameters
 See how to make a standard Respan API call in the [Gateway Quickstart](/documentation/features/gateway/gateway-quickstart) guide.
 ### Generation parameters
@@ -6046,6 +4740,45 @@ Contact team@respan.ai if you need extra parameter support for your use case.
 ```
 
 
+
+
+- `thread_identifier` *string*: Group logs into a conversation thread. Logs with the same `thread_identifier` are grouped together.
+
+**Example**
+
+```json
+{
+  "thread_identifier": "conversation_abc123"
+}
+```
+
+
+- `disable_log` *boolean*: When `true`, omits input/output messages from the log. Metrics (tokens, cost, latency) are still recorded. Useful for privacy-sensitive requests.
+
+**Example**
+
+```json
+{
+  "disable_log": true
+}
+```
+
+
+
+- `properties` *object*: Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike `metadata` which coerces all values to strings, `properties` stores values as-is. Filter in the dashboard with `properties__<key>`.
+
+**Example**
+
+```json
+{
+  "properties": {
+    "token_budget": 4096,
+    "is_production": true,
+    "user": {"tier": "enterprise", "region": "us-east"}
+  }
+}
+```
+
 - `customer_params` *object*: Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data [here](/api-reference/observe/users/update-user)
   
 **Properties**
@@ -6237,6 +4970,25 @@ Contact team@respan.ai if you need extra parameter support for your use case.
 ```
 
 
+## Beta features
+
+Opt-in to experimental features via the `X-Respan-Beta` request header. Send comma-separated feature flags:
+
+```bash
+curl -X POST https://api.respan.ai/api/chat/completions \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "X-Respan-Beta: token-breakdown-2026-03-26,env-scoped-integrations-2026-03-28" \
+  -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+| Flag | Description |
+|------|-------------|
+| `token-breakdown-2026-03-26` | Estimates per-part token breakdown and stores in `properties`: `{system_tokens, tools_tokens, user_message_tokens}`. Best-effort estimate using litellm token counter, scaled to match actual `prompt_tokens`. |
+| `env-scoped-integrations-2026-03-28` | Switches credential lookup from org-wide to per-environment. Configure different provider API keys for prod, development, and test environments on the same Integration. Without this flag, existing org-wide behavior is unchanged. |
+
+
+**Response header:** Every gateway response includes `X-Respan-Log-Id` with the span's unique ID for log correlation. Use this to retrieve the full log via the [Logs API](/api-reference/observe/logs/retrieve-span).
+
 ## Response
 
 Below is an example response payload with the `usage` object. This helps you reconcile token accounting across providers and caching scenarios.
@@ -6298,6 +5050,7 @@ Below is an example response payload with the `usage` object. This helps you rec
 
 ```typescript
 await client.gateway.createChatCompletion({
+    Authorization: "Bearer sk_live_xxxxx",
     messages: ["messages"],
     model: "model"
 });
@@ -6336,8 +5089,191 @@ await client.gateway.createChatCompletion({
 </dl>
 </details>
 
+<details><summary><code>client.gateway.<a href="/src/api/resources/gateway/client/Client.ts">createResponse</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Create a model response using the OpenAI Responses API through the Respan gateway. Supports text and image inputs, text outputs, and stateful interactions.
+
+<Warning>
+This endpoint works exclusively with **OpenAI models** and cannot be used with models from other providers.
+</Warning>
+
+## How to pass Respan parameters
+
+All [Respan parameters](/api-reference/develop/gateway/create-chat-completion#how-to-pass-respan-parameters) are supported. Pass them via the `X-Data-Respan-Params` header (base64-encoded JSON), since the Responses API body schema does not support extra top-level fields.
+
+```python
+from openai import OpenAI
+from base64 import b64encode
+import json
+
+client = OpenAI(
+    base_url="https://api.respan.ai/api/",
+    api_key="YOUR_RESPAN_API_KEY",
+)
+
+respan_params = {
+    "customer_identifier": "user_123",
+    "metadata": {"feature": "responses-api"},
+    "thread_identifier": "thread_abc",
+}
+
+respan_params_header = {
+    "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+}
+
+response = client.responses.create(
+    model="gpt-4o-mini",
+    input="Tell me a joke about programming",
+    extra_headers=respan_params_header,
+)
+print(response.output_text)
+```
+
+```typescript TypeScript
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://api.respan.ai/api",
+  apiKey: "YOUR_RESPAN_API_KEY",
+});
+
+const respanParams = {
+  customer_identifier: "user_123",
+  metadata: { feature: "responses-api" },
+};
+
+const respanParamsHeader = {
+  "X-Data-Respan-Params": Buffer.from(JSON.stringify(respanParams)).toString("base64"),
+};
+
+const response = await client.responses.create(
+  {
+    model: "gpt-4o-mini",
+    input: "Tell me a joke about programming",
+  },
+  { headers: respanParamsHeader }
+);
+console.log(response.output_text);
+```
+
+## With prompt management
+
+Load a managed prompt and pass runtime variables:
+
+```python
+respan_params = {
+    "prompt": {
+        "prompt_id": "042f5f",
+        "schema_version": 2,
+        "variables": {"audience": "executive"},
+        "patch": {"temperature": 0.1},
+    },
+}
+
+respan_params_header = {
+    "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+}
+
+response = client.responses.create(
+    model="gpt-4o-mini",
+    input=[{"role": "user", "content": "Summarize this text"}],
+    extra_headers=respan_params_header,
+)
+```
+
+## Streaming
+
+```python
+respan_params_header = {
+    "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+}
+
+stream = client.responses.create(
+    model="gpt-4o-mini",
+    input="Tell me a joke about programming",
+    stream=True,
+    extra_headers=respan_params_header,
+)
+
+for event in stream:
+    print(event)
+```
+
+## Supported features
+
+All standard OpenAI Responses API parameters are passed through to OpenAI. Additionally, Respan provides:
+- **Observability**: All requests are logged with full telemetry (latency, tokens, cost)
+- **Customer tracking**: Tag requests with `customer_identifier` and `metadata`
+- **Prompt management**: Load and render managed prompts via the `prompt` parameter
+- **Thread grouping**: Group related requests with `thread_identifier`
+
+For the full list of Respan parameters, see [Chat Completions Respan Parameters](/api-reference/develop/gateway/create-chat-completion#respan-parameters).
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.gateway.createResponse({
+    Authorization: "Bearer sk_live_xxxxx",
+    model: "model",
+    input: "input"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.CreateResponseRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `GatewayClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## OpenAI Batch
-<details><summary><code>client.openAiBatch.<a href="/src/api/resources/openAiBatch/client/Client.ts">listFiles</a>() -> Record&lt;string, unknown&gt;</code></summary>
+<details><summary><code>client.openAiBatch.<a href="/src/api/resources/openAiBatch/client/Client.ts">listFiles</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
 <dl>
 <dd>
 
@@ -6436,7 +5372,9 @@ curl https://api.respan.ai/api/files/ \
 <dd>
 
 ```typescript
-await client.openAiBatch.listFiles();
+await client.openAiBatch.listFiles({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -6448,6 +5386,14 @@ await client.openAiBatch.listFiles();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListFilesRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -6598,6 +5544,7 @@ curl https://api.respan.ai/api/files/ \
 ```typescript
 await client.openAiBatch.uploadFile({
     file: fs.createReadStream("/path/to/your/file"),
+    Authorization: "Bearer sk_live_xxxxx",
     purpose: "purpose"
 });
 
@@ -6746,6 +5693,7 @@ curl https://api.respan.ai/api/files/file-abc123/ \
 
 ```typescript
 await client.openAiBatch.retrieveFile({
+    Authorization: "Bearer sk_live_xxxxx",
     file_id: "file_id"
 });
 
@@ -6895,6 +5843,7 @@ curl -X DELETE https://api.respan.ai/api/files/file-abc123/ \
 
 ```typescript
 await client.openAiBatch.deleteFile({
+    Authorization: "Bearer sk_live_xxxxx",
     file_id: "file_id"
 });
 
@@ -7046,6 +5995,7 @@ curl https://api.respan.ai/api/files/file-xyz789/content/ \
 
 ```typescript
 await client.openAiBatch.retrieveFileContent({
+    Authorization: "Bearer sk_live_xxxxx",
     file_id: "file_id"
 });
 
@@ -7233,7 +6183,9 @@ curl "https://api.respan.ai/api/v1/batches/?limit=10" \
 <dd>
 
 ```typescript
-await client.openAiBatch.listBatches();
+await client.openAiBatch.listBatches({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -7511,6 +6463,7 @@ curl https://api.respan.ai/api/v1/batches/ \
 
 ```typescript
 await client.openAiBatch.createBatch({
+    Authorization: "Bearer sk_live_xxxxx",
     input_file_id: "input_file_id",
     endpoint: "endpoint",
     completion_window: "completion_window"
@@ -7706,6 +6659,7 @@ curl https://api.respan.ai/api/v1/batches/batch_abc123/ \
 
 ```typescript
 await client.openAiBatch.retrieveBatch({
+    Authorization: "Bearer sk_live_xxxxx",
     batch_id: "batch_id"
 });
 
@@ -7900,6 +6854,7 @@ curl -X POST https://api.respan.ai/api/v1/batches/batch_abc123/cancel/ \
 
 ```typescript
 await client.openAiBatch.cancelBatch({
+    Authorization: "Bearer sk_live_xxxxx",
     batch_id: "batch_id",
     body: {
         "key": "value"
@@ -8219,7 +7174,10 @@ Contact team@respan.ai if you need extra parameter support for your use case.
 
 ```typescript
 await client.multimodal.embeddings({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -8236,7 +7194,7 @@ await client.multimodal.embeddings({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.EmbeddingsRequest` 
     
 </dd>
 </dl>
@@ -8578,7 +7536,10 @@ Contact team@respan.ai if you need extra parameter support for your use case.
 
 ```typescript
 await client.multimodal.speechToText({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -8595,7 +7556,7 @@ await client.multimodal.speechToText({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.SpeechToTextRequest` 
     
 </dd>
 </dl>
@@ -8940,7 +7901,10 @@ Contact team@respan.ai if you need extra parameter support for your use case.
 
 ```typescript
 await client.multimodal.textToSpeech({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -8957,7 +7921,7 @@ await client.multimodal.textToSpeech({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.TextToSpeechRequest` 
     
 </dd>
 </dl>
@@ -9053,6 +8017,7 @@ For more details on using AssemblyAI with Respan, see the [AssemblyAI integratio
 
 ```typescript
 await client.multimodal.assemblyaiIntegration({
+    Authorization: "Bearer sk_live_xxxxx",
     transcript_id: "transcript_id"
 });
 
@@ -9091,7 +8056,7 @@ await client.multimodal.assemblyaiIntegration({
 </details>
 
 ## Prompts
-<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">retrievePrompts</a>() -> Record&lt;string, unknown&gt;</code></summary>
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">retrievePrompts</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
 <dl>
 <dd>
 
@@ -9183,7 +8148,9 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/',
 <dd>
 
 ```typescript
-await client.prompts.retrievePrompts();
+await client.prompts.retrievePrompts({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -9195,6 +8162,14 @@ await client.prompts.retrievePrompts();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.RetrievePromptsRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -9284,6 +8259,7 @@ fetch('https://api.respan.ai/api/prompts/', {
 
 ```typescript
 await client.prompts.createPrompt({
+    Authorization: "Bearer sk_live_xxxxx",
     name: "name"
 });
 
@@ -9302,6 +8278,99 @@ await client.prompts.createPrompt({
 <dd>
 
 **request:** `Respan.CreatePromptRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">retrievePrompt</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieves a specific prompt by ID, including its current version, live version, and tags.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/{prompt_id}/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.retrievePrompt({
+    Authorization: "Bearer sk_live_xxxxx",
+    prompt_id: "prompt_id"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.RetrievePromptRequest` 
     
 </dd>
 </dl>
@@ -9379,6 +8448,7 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/',
 
 ```typescript
 await client.prompts.deletePrompt({
+    Authorization: "Bearer sk_live_xxxxx",
     prompt_id: "prompt_id"
 });
 
@@ -9487,6 +8557,7 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
 
 ```typescript
 await client.prompts.updatePrompt({
+    Authorization: "Bearer sk_live_xxxxx",
     prompt_id: "prompt_id",
     body: {
         "key": "value"
@@ -9618,6 +8689,7 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/',
 
 ```typescript
 await client.prompts.retrieveVersions({
+    Authorization: "Bearer sk_live_xxxxx",
     prompt_id: "prompt_id"
 });
 
@@ -9877,6 +8949,7 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/', {
 
 ```typescript
 await client.prompts.createVersion({
+    Authorization: "Bearer sk_live_xxxxx",
     prompt_id: "prompt_id",
     messages: ["messages"],
     model: "model"
@@ -9897,6 +8970,100 @@ await client.prompts.createVersion({
 <dd>
 
 **request:** `Respan.CreateVersionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">retrievePromptVersion</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieves a specific version of a prompt by version number.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.retrievePromptVersion({
+    Authorization: "Bearer sk_live_xxxxx",
+    prompt_id: "prompt_id",
+    version: "version"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.RetrievePromptVersionRequest` 
     
 </dd>
 </dl>
@@ -9974,6 +9141,7 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/',
 
 ```typescript
 await client.prompts.deleteVersion({
+    Authorization: "Bearer sk_live_xxxxx",
     prompt_id: "prompt_id",
     version: "version"
 });
@@ -10024,7 +9192,7 @@ await client.prompts.deleteVersion({
 <dl>
 <dd>
 
-You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, load balance models, tools, and whether to deploy this version as the live version.
+You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, tools, and whether to deploy this version as the live version.
 
 
 - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
@@ -10089,19 +9257,6 @@ You can update a prompt version by sending a PATCH request to the prompt version
 ```
 
 
-- `load_balance_models` *array*: The list of models to load balance the prompt version. Check out [load balancing](/documentation/features/gateway/advanced-configuration#load-balancing) for more information.
-    
-**Example**
-
-```json
-{
-"load_balance_models": [
-    {"model": "gpt-4o", "weight": 0.7},
-    {"model": "gpt-4o-mini", "weight": 0.3}
-  ],
-}
-```
-
 
 - `tools` *array*: The list of tools to use for the prompt version. Check out [tools](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
     
@@ -10155,10 +9310,6 @@ data = {
   "presence_penalty": 0.0,
   "variables": {},
   "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-  "load_balance_models": [
-    {"model": "gpt-3.5-turbo", "weight": 0.7},
-    {"model": "gpt-4", "weight": 0.3}
-  ],
 }
 headers = {
     "Authorization": f"Bearer {api_key}",
@@ -10193,10 +9344,6 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
         presence_penalty: 0.0,
         variables: {},
         fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-        load_balance_models: [
-            {model: "gpt-3.5-turbo", weight: 0.7},
-            {model: "gpt-4", weight: 0.3}
-        ],
     })
 })
 .then(response => response.json())
@@ -10217,6 +9364,7 @@ fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
 
 ```typescript
 await client.prompts.updatePromptVersion({
+    Authorization: "Bearer sk_live_xxxxx",
     prompt_id: "prompt_id",
     version: "version",
     body: {
@@ -10239,6 +9387,512 @@ await client.prompts.updatePromptVersion({
 <dd>
 
 **request:** `Respan.UpdatePromptVersionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">listPrompts</a>({ ...params }) -> Respan.ListPromptsResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists prompts with advanced filtering and pagination.
+
+**Query Parameters:**
+- `page` (integer, optional): Page number (default: 1)
+- `page_size` (integer, optional): Number of items per page (default: 25, max: 100)
+- `sort_by` (string, optional): Sort field (e.g., `-current_version__updated_at`, `-id`)
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/list/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+params = {
+    "page": 1,
+    "page_size": 25
+}
+
+response = requests.get(url, headers=headers, params=params)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/list/?page=1&page_size=25', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.listPrompts({
+    Authorization: "Bearer sk_live_xxxxx"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListPromptsRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">getPromptsSummary</a>({ ...params }) -> Respan.GetPromptsSummaryResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns summary statistics for all prompts.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/summary/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+
+response = requests.get(url, headers=headers)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/summary/', {
+  method: 'GET',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.getPromptsSummary({
+    Authorization: "Bearer sk_live_xxxxx"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.GetPromptsSummaryRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">getPromptsSummaryWithFilters</a>({ ...params }) -> Respan.GetPromptsSummaryWithFiltersResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns summary statistics for prompts matching the given filters. When no filters are provided, returns the total count across all prompts.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/summary/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+data = {
+    "filters": {
+        "name": {
+            "operator": "icontains",
+            "value": "support"
+        }
+    }
+}
+
+response = requests.post(url, headers=headers, json=data)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/summary/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  },
+  body: JSON.stringify({
+    filters: {
+      name: {
+        operator: 'icontains',
+        value: 'support'
+      }
+    }
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.getPromptsSummaryWithFilters({
+    Authorization: "Bearer sk_live_xxxxx"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.GetPromptsSummaryWithFiltersRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">commitDraftVersion</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Atomically commits the current draft version. This creates a new readonly snapshot of the draft content and bumps the draft version number by 1.
+
+
+- `description` *string*: Commit message describing the changes.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/{prompt_id}/commits/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+data = {
+    "description": "Improved system prompt for better context handling"
+}
+
+response = requests.post(url, headers=headers, json=data)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/{prompt_id}/commits/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  },
+  body: JSON.stringify({
+    description: 'Improved system prompt for better context handling'
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.commitDraftVersion({
+    Authorization: "Bearer sk_live_xxxxx",
+    prompt_id: "prompt_id"
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.CommitDraftVersionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requestOptions:** `PromptsClient.RequestOptions` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.prompts.<a href="/src/api/resources/prompts/client/Client.ts">deployCommittedVersion</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Sets a committed version as the live (deployed) version. The version must be committed (readonly) first. Deploying a new version automatically un-deploys the previous live version.
+
+
+- `version` *integer* **required**: The version number to deploy.
+
+
+```Python Python
+import requests
+
+url = "https://api.respan.ai/api/prompts/{prompt_id}/deployments/"
+api_key = "YOUR_RESPAN_API_KEY"
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json"
+}
+data = {
+    "version": 3
+}
+
+response = requests.post(url, headers=headers, json=data)
+print(response.json())
+```
+
+```TypeScript TypeScript
+fetch('https://api.respan.ai/api/prompts/{prompt_id}/deployments/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+  },
+  body: JSON.stringify({
+    version: 3
+  })
+})
+.then(response => response.json())
+.then(data => console.log(data));
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```typescript
+await client.prompts.deployCommittedVersion({
+    Authorization: "Bearer sk_live_xxxxx",
+    prompt_id: "prompt_id",
+    version: 1
+});
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.DeployCommittedVersionRequest` 
     
 </dd>
 </dl>
@@ -10366,7 +10020,10 @@ curl -X POST "https://api.respan.ai/api/testsets" \
 
 ```typescript
 await client.testsets.createTestset({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -10383,7 +10040,7 @@ await client.testsets.createTestset({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.CreateTestsetRequest` 
     
 </dd>
 </dl>
@@ -10503,7 +10160,10 @@ curl -X POST "https://api.respan.ai/api/testsets/list" \
 
 ```typescript
 await client.testsets.listTestsets({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -10520,7 +10180,7 @@ await client.testsets.listTestsets({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.ListTestsetsRequest` 
     
 </dd>
 </dl>
@@ -10615,6 +10275,7 @@ curl -X GET "https://api.respan.ai/api/testsets/{testset_id}" \
 
 ```typescript
 await client.testsets.retrieveTestset({
+    Authorization: "Bearer sk_live_xxxxx",
     testset_id: "testset_id"
 });
 
@@ -10718,6 +10379,7 @@ curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}" \
 
 ```typescript
 await client.testsets.deleteTestset({
+    Authorization: "Bearer sk_live_xxxxx",
     testset_id: "testset_id"
 });
 
@@ -10849,6 +10511,7 @@ curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}" \
 
 ```typescript
 await client.testsets.updateTestset({
+    Authorization: "Bearer sk_live_xxxxx",
     testset_id: "testset_id",
     body: {
         "key": "value"
@@ -10972,6 +10635,7 @@ curl -X GET "https://api.respan.ai/api/testsets/{testset_id}/rows" \
 
 ```typescript
 await client.testsets.listTestsetRows({
+    Authorization: "Bearer sk_live_xxxxx",
     testset_id: "testset_id"
 });
 
@@ -11127,6 +10791,7 @@ curl -X POST "https://api.respan.ai/api/testsets/{testset_id}/rows" \
 
 ```typescript
 await client.testsets.createTestsetRows({
+    Authorization: "Bearer sk_live_xxxxx",
     testset_id: "testset_id",
     body: {
         "key": "value"
@@ -11237,6 +10902,7 @@ curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}
 
 ```typescript
 await client.testsets.deleteTestsetRow({
+    Authorization: "Bearer sk_live_xxxxx",
     testset_id: "testset_id",
     row_index: 1
 });
@@ -11382,6 +11048,7 @@ curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
 
 ```typescript
 await client.testsets.updateTestsetRow({
+    Authorization: "Bearer sk_live_xxxxx",
     testset_id: "testset_id",
     row_index: 1,
     body: {
@@ -11644,6 +11311,7 @@ When you configure multiple built-in workflows, they execute in sequence - the o
 
 ```typescript
 await client.experiments.createExperiment({
+    Authorization: "Bearer sk_live_xxxxx",
     name: "name",
     dataset_id: "dataset_id"
 });
@@ -11682,7 +11350,7 @@ await client.experiments.createExperiment({
 </dl>
 </details>
 
-<details><summary><code>client.experiments.<a href="/src/api/resources/experiments/client/Client.ts">listExperiments</a>() -> Record&lt;string, unknown&gt;</code></summary>
+<details><summary><code>client.experiments.<a href="/src/api/resources/experiments/client/Client.ts">listExperiments</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
 <dl>
 <dd>
 
@@ -11750,7 +11418,9 @@ curl -X GET "https://api.respan.ai/api/v2/experiments/list" \
 <dd>
 
 ```typescript
-await client.experiments.listExperiments();
+await client.experiments.listExperiments({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -11762,6 +11432,14 @@ await client.experiments.listExperiments();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListExperimentsRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -11881,7 +11559,10 @@ curl -X POST "https://api.respan.ai/api/v2/experiments/list" \
 
 ```typescript
 await client.experiments.searchExperiment({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -11898,7 +11579,7 @@ await client.experiments.searchExperiment({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.SearchExperimentRequest` 
     
 </dd>
 </dl>
@@ -11991,6 +11672,7 @@ curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}" \
 
 ```typescript
 await client.experiments.retrieveExperiment({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id"
 });
 
@@ -12094,6 +11776,7 @@ curl -X DELETE "https://api.respan.ai/api/v2/experiments/{experiment_id}" \
 
 ```typescript
 await client.experiments.deleteExperiment({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id"
 });
 
@@ -12207,6 +11890,7 @@ curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list/
 
 ```typescript
 await client.experiments.listExperimentSpans({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id"
 });
 
@@ -12355,6 +12039,7 @@ curl -X POST "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list
 
 ```typescript
 await client.experiments.searchExperimentSpans({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id",
     body: {
         "key": "value"
@@ -12475,6 +12160,7 @@ curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_
 
 ```typescript
 await client.experiments.retrieveExperimentSpan({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id",
     log_id: "log_id"
 });
@@ -12615,6 +12301,7 @@ curl -X PATCH "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{lo
 
 ```typescript
 await client.experiments.updateExperimentSpan({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id",
     log_id: "log_id",
     body: {
@@ -12820,6 +12507,7 @@ curl -X POST "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/summ
 
 ```typescript
 await client.experiments.getExperimentSpansSummary({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id",
     start_time: "start_time",
     end_time: "end_time"
@@ -12992,6 +12680,7 @@ curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/?expo
 
 ```typescript
 const pageableResponse = await client.experiments.exportExperimentSpans({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id",
     "export": "export",
     page: 1,
@@ -13006,6 +12695,7 @@ for await (const item of pageableResponse) {
 
 // Or you can manually iterate page-by-page
 let page = await client.experiments.exportExperimentSpans({
+    Authorization: "Bearer sk_live_xxxxx",
     experiment_id: "experiment_id",
     "export": "export",
     page: 1,
@@ -13056,7 +12746,7 @@ const response = page.response;
 </details>
 
 ## Evaluators
-<details><summary><code>client.evaluators.<a href="/src/api/resources/evaluators/client/Client.ts">listEvaluators</a>() -> Respan.ListEvaluatorsResponse</code></summary>
+<details><summary><code>client.evaluators.<a href="/src/api/resources/evaluators/client/Client.ts">listEvaluators</a>({ ...params }) -> Respan.ListEvaluatorsResponse</code></summary>
 <dl>
 <dd>
 
@@ -13337,7 +13027,9 @@ curl -X GET "https://api.respan.ai/api/evaluators/?search=quality&starred=true" 
 <dd>
 
 ```typescript
-await client.evaluators.listEvaluators();
+await client.evaluators.listEvaluators({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -13349,6 +13041,14 @@ await client.evaluators.listEvaluators();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListEvaluatorsRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -14064,7 +13764,10 @@ curl -X POST "https://api.respan.ai/api/evaluators/" \
 
 ```typescript
 await client.evaluators.createEvaluator({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -14081,7 +13784,7 @@ await client.evaluators.createEvaluator({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.CreateEvaluatorRequest` 
     
 </dd>
 </dl>
@@ -14486,6 +14189,7 @@ This example shows how a **human** evaluator can have LLM automation configured,
 
 ```typescript
 await client.evaluators.retrieveEvaluator({
+    Authorization: "Bearer sk_live_xxxxx",
     evaluator_id: "evaluator_id"
 });
 
@@ -14795,6 +14499,7 @@ print("Remember to update your integration code with the new ID")
 
 ```typescript
 await client.evaluators.deleteEvaluator({
+    Authorization: "Bearer sk_live_xxxxx",
     evaluator_id: "evaluator_id"
 });
 
@@ -15342,6 +15047,7 @@ When updating `configurations`, the system performs a **merge operation**:
 
 ```typescript
 await client.evaluators.updateEvaluator({
+    Authorization: "Bearer sk_live_xxxxx",
     evaluator_id: "evaluator_id",
     body: {
         "key": "value"
@@ -15901,6 +15607,7 @@ for i, case in enumerate(test_cases):
 
 ```typescript
 await client.evaluators.runEvaluator({
+    Authorization: "Bearer sk_live_xxxxx",
     evaluator_id: "evaluator_id",
     body: {
         "key": "value"
@@ -16001,6 +15708,7 @@ Errors:
 
 ```typescript
 await client.datasets.retrieveDataset({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id"
 });
 
@@ -16075,6 +15783,7 @@ Errors:
 
 ```typescript
 await client.datasets.deleteDataset({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id"
 });
 
@@ -16181,6 +15890,7 @@ Errors:
 
 ```typescript
 await client.datasets.updateDataset({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     body: {
         "key": "value"
@@ -16371,6 +16081,7 @@ print(response.text)
 
 ```typescript
 await client.datasets.createDataset({
+    Authorization: "Bearer sk_live_xxxxx",
     name: "name"
 });
 
@@ -16408,7 +16119,7 @@ await client.datasets.createDataset({
 </dl>
 </details>
 
-<details><summary><code>client.datasets.<a href="/src/api/resources/datasets/client/Client.ts">listDatasets</a>() -> Respan.ListDatasetsResponse</code></summary>
+<details><summary><code>client.datasets.<a href="/src/api/resources/datasets/client/Client.ts">listDatasets</a>({ ...params }) -> Respan.ListDatasetsResponse</code></summary>
 <dl>
 <dd>
 
@@ -16473,7 +16184,9 @@ Errors:
 <dd>
 
 ```typescript
-await client.datasets.listDatasets();
+await client.datasets.listDatasets({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -16485,6 +16198,14 @@ await client.datasets.listDatasets();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListDatasetsRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -16619,6 +16340,7 @@ Notes:
 
 ```typescript
 await client.datasets.listspans({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id"
 });
 
@@ -16774,6 +16496,7 @@ Notes:
 
 ```typescript
 await client.datasets.listspanswithfilters({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     body: {
         "key": "value"
@@ -17018,6 +16741,7 @@ curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/logs/" \
 
 ```typescript
 await client.datasets.createDatasetSpan({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     input: "input",
     output: "output"
@@ -17149,6 +16873,7 @@ Notes:
 
 ```typescript
 await client.datasets.retrievespan({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     log_id: "log_id"
 });
@@ -17308,6 +17033,7 @@ Errors:
 
 ```typescript
 await client.datasets.updateSpan({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     log_id: "log_id",
     body: {
@@ -17393,6 +17119,7 @@ Errors:
 
 ```typescript
 await client.datasets.deleteSpan({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     log_id: "log_id"
 });
@@ -17523,6 +17250,7 @@ Errors:
 
 ```typescript
 await client.datasets.updateSpanPartial({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     log_id: "log_id",
     body: {
@@ -17624,6 +17352,7 @@ Errors:
 
 ```typescript
 await client.datasets.deleteSpans({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id"
 });
 
@@ -17724,6 +17453,7 @@ Errors:
 
 ```typescript
 await client.datasets.addSpansToDataset({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     body: {
         "key": "value"
@@ -17855,6 +17585,7 @@ curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/creat
 
 ```typescript
 await client.datasets.runEvalOnDataset({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id",
     body: {
         "key": "value"
@@ -17973,6 +17704,7 @@ curl -X GET "https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/list/"
 
 ```typescript
 await client.datasets.listEvalRuns({
+    Authorization: "Bearer sk_live_xxxxx",
     dataset_id: "dataset_id"
 });
 
@@ -18011,7 +17743,7 @@ await client.datasets.listEvalRuns({
 </details>
 
 ## Scores
-<details><summary><code>client.scores.<a href="/src/api/resources/scores/client/Client.ts">listScores</a>() -> Record&lt;string, unknown&gt;</code></summary>
+<details><summary><code>client.scores.<a href="/src/api/resources/scores/client/Client.ts">listScores</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
 <dl>
 <dd>
 
@@ -18094,7 +17826,9 @@ print(response.json())
 <dd>
 
 ```typescript
-await client.scores.listScores();
+await client.scores.listScores({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -18106,6 +17840,14 @@ await client.scores.listScores();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListScoresRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -18213,7 +17955,9 @@ print(response.json())
 <dd>
 
 ```typescript
-await client.scores.createScore();
+await client.scores.createScore({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -18311,6 +18055,7 @@ print(response.json())
 
 ```typescript
 await client.scores.retrieveScore({
+    Authorization: "Bearer sk_live_xxxxx",
     id: "id"
 });
 
@@ -18396,6 +18141,7 @@ print(response.status_code)  # Should print 204 for successful deletion
 
 ```typescript
 await client.scores.deleteScore({
+    Authorization: "Bearer sk_live_xxxxx",
     id: "id"
 });
 
@@ -18515,6 +18261,7 @@ print(response.json())
 
 ```typescript
 await client.scores.updateScore({
+    Authorization: "Bearer sk_live_xxxxx",
     id: "id"
 });
 
@@ -18642,6 +18389,7 @@ See the [Spans Summary endpoint](/api-reference/observe/logs/get-spans-summary) 
 
 ```typescript
 await client.logScores.listSpanScores({
+    Authorization: "Bearer sk_live_xxxxx",
     log_id: "log_id"
 });
 
@@ -18780,6 +18528,7 @@ print(response.json())
 
 ```typescript
 await client.logScores.logScoresCreateSpanScore({
+    Authorization: "Bearer sk_live_xxxxx",
     log_id: "log_id"
 });
 
@@ -18914,6 +18663,7 @@ See the [Spans Summary endpoint](/api-reference/observe/logs/get-spans-summary) 
 
 ```typescript
 await client.logScores.retrieveSpanScore({
+    Authorization: "Bearer sk_live_xxxxx",
     log_id: "log_id",
     score_id: "score_id"
 });
@@ -19000,6 +18750,7 @@ print(response.status_code)  # Should print 204 for successful deletion
 
 ```typescript
 await client.logScores.deleteSpanScore({
+    Authorization: "Bearer sk_live_xxxxx",
     log_id: "log_id",
     score_id: "score_id"
 });
@@ -19123,6 +18874,7 @@ print(response.json())
 
 ```typescript
 await client.logScores.updateSpanScore({
+    Authorization: "Bearer sk_live_xxxxx",
     log_id: "log_id",
     score_id: "score_id"
 });
@@ -19162,7 +18914,7 @@ await client.logScores.updateSpanScore({
 </details>
 
 ## Models
-<details><summary><code>client.models.<a href="/src/api/resources/models/client/Client.ts">listModels</a>() -> Record&lt;string, unknown&gt;</code></summary>
+<details><summary><code>client.models.<a href="/src/api/resources/models/client/Client.ts">listModels</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
 <dl>
 <dd>
 
@@ -19272,7 +19024,9 @@ await client.logScores.updateSpanScore({
 <dd>
 
 ```typescript
-await client.models.listModels();
+await client.models.listModels({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -19284,6 +19038,14 @@ await client.models.listModels();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListModelsRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -19434,7 +19196,9 @@ curl "https://api.respan.ai/api/models/?sort_by=model_name" \
 <dd>
 
 ```typescript
-await client.models.listCustomModels();
+await client.models.listCustomModels({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -19724,6 +19488,7 @@ curl -X POST "https://api.respan.ai/api/models/" \
 
 ```typescript
 await client.models.createCustomModel({
+    Authorization: "Bearer sk_live_xxxxx",
     model_name: "model_name"
 });
 
@@ -19890,6 +19655,7 @@ curl "https://api.respan.ai/api/models/my-custom-gpt-4/" \
 
 ```typescript
 await client.models.retrieveCustomModel({
+    Authorization: "Bearer sk_live_xxxxx",
     model_name: "model_name"
 });
 
@@ -20032,6 +19798,7 @@ curl -X DELETE "https://api.respan.ai/api/models/my-custom-gpt-4/" \
 
 ```typescript
 await client.models.deleteCustomModel({
+    Authorization: "Bearer sk_live_xxxxx",
     model_name: "model_name"
 });
 
@@ -20290,6 +20057,7 @@ curl -X PATCH "https://api.respan.ai/api/models/my-custom-gpt-4/" \
 
 ```typescript
 await client.models.updateCustomModel({
+    Authorization: "Bearer sk_live_xxxxx",
     model_name: "model_name"
 });
 
@@ -20327,7 +20095,7 @@ await client.models.updateCustomModel({
 </dl>
 </details>
 
-<details><summary><code>client.models.<a href="/src/api/resources/models/client/Client.ts">listCustomProviders</a>() -> Record&lt;string, unknown&gt;</code></summary>
+<details><summary><code>client.models.<a href="/src/api/resources/models/client/Client.ts">listCustomProviders</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
 <dl>
 <dd>
 
@@ -20421,7 +20189,9 @@ curl "https://api.respan.ai/api/providers/" \
 <dd>
 
 ```typescript
-await client.models.listCustomProviders();
+await client.models.listCustomProviders({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -20433,6 +20203,14 @@ await client.models.listCustomProviders();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListCustomProvidersRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -20636,6 +20414,7 @@ curl -X POST "https://api.respan.ai/api/providers/" \
 
 ```typescript
 await client.models.createCustomProvider({
+    Authorization: "Bearer sk_live_xxxxx",
     provider_id: "provider_id",
     provider_name: "provider_name"
 });
@@ -20781,6 +20560,7 @@ curl "https://api.respan.ai/api/providers/123/" \
 
 ```typescript
 await client.models.retrieveCustomProvider({
+    Authorization: "Bearer sk_live_xxxxx",
     provider_id: 1
 });
 
@@ -20926,6 +20706,7 @@ curl -X DELETE "https://api.respan.ai/api/providers/123/" \
 
 ```typescript
 await client.models.deleteCustomProvider({
+    Authorization: "Bearer sk_live_xxxxx",
     provider_id: 1
 });
 
@@ -21130,6 +20911,7 @@ curl -X PATCH "https://api.respan.ai/api/providers/123/" \
 
 ```typescript
 await client.models.updateCustomProvider({
+    Authorization: "Bearer sk_live_xxxxx",
     provider_id: 1
 });
 
@@ -21168,7 +20950,7 @@ await client.models.updateCustomProvider({
 </details>
 
 ## Temporary API Keys
-<details><summary><code>client.temporaryApiKeys.<a href="/src/api/resources/temporaryApiKeys/client/Client.ts">listApiKeys</a>() -> Record&lt;string, unknown&gt;</code></summary>
+<details><summary><code>client.temporaryApiKeys.<a href="/src/api/resources/temporaryApiKeys/client/Client.ts">listApiKeys</a>({ ...params }) -> Record&lt;string, unknown&gt;</code></summary>
 <dl>
 <dd>
 
@@ -21219,7 +21001,9 @@ You can list all temporary API keys by sending a GET request to the temporary ke
 <dd>
 
 ```typescript
-await client.temporaryApiKeys.listApiKeys();
+await client.temporaryApiKeys.listApiKeys({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -21231,6 +21015,14 @@ await client.temporaryApiKeys.listApiKeys();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListApiKeysRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -21328,7 +21120,9 @@ This is the only time the `api_key` will show, KEEP IT SOME WHERE SAFE
 <dd>
 
 ```typescript
-await client.temporaryApiKeys.createApiKey();
+await client.temporaryApiKeys.createApiKey({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -21397,6 +21191,7 @@ You can retrieve a temporary API key by sending a GET request to the temporary k
 
 ```typescript
 await client.temporaryApiKeys.retrieveApiKey({
+    Authorization: "Bearer sk_live_xxxxx",
     id: "id"
 });
 
@@ -21467,6 +21262,7 @@ You can delete a temporary API key by sending a DELETE request to the temporary 
 
 ```typescript
 await client.temporaryApiKeys.deleteApiKey({
+    Authorization: "Bearer sk_live_xxxxx",
     id: "id"
 });
 
@@ -21552,6 +21348,7 @@ You can update a temporary API key by sending a PUT request to the temporary key
 
 ```typescript
 await client.temporaryApiKeys.updateApiKey({
+    Authorization: "Bearer sk_live_xxxxx",
     id: "id"
 });
 
@@ -21759,13 +21556,17 @@ curl -X GET "https://api.respan.ai/api/credit-transactions/list/" \
 <dd>
 
 ```typescript
-const pageableResponse = await client.creditTransactions.creditTransactionsList();
+const pageableResponse = await client.creditTransactions.creditTransactionsList({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 for await (const item of pageableResponse) {
     console.log(item);
 }
 
 // Or you can manually iterate page-by-page
-let page = await client.creditTransactions.creditTransactionsList();
+let page = await client.creditTransactions.creditTransactionsList({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 while (page.hasNextPage()) {
     page = page.getNextPage();
 }
@@ -21948,6 +21749,7 @@ curl -X GET "https://api.respan.ai/api/credit-transactions/ct_1a2b3c4d5e6f7g8h/"
 
 ```typescript
 await client.creditTransactions.creditTransactionsRetrieve({
+    Authorization: "Bearer sk_live_xxxxx",
     id: "id"
 });
 
@@ -21986,7 +21788,7 @@ await client.creditTransactions.creditTransactionsRetrieve({
 </details>
 
 ## Conditions
-<details><summary><code>client.conditions.<a href="/src/api/resources/conditions/client/Client.ts">listConditions</a>() -> Respan.ListConditionsResponse</code></summary>
+<details><summary><code>client.conditions.<a href="/src/api/resources/conditions/client/Client.ts">listConditions</a>({ ...params }) -> Respan.ListConditionsResponse</code></summary>
 <dl>
 <dd>
 
@@ -22175,7 +21977,9 @@ curl -X GET "https://api.respan.ai/api/conditions/?search=success&condition_type
 <dd>
 
 ```typescript
-await client.conditions.listConditions();
+await client.conditions.listConditions({
+    Authorization: "Bearer sk_live_xxxxx"
+});
 
 ```
 </dd>
@@ -22187,6 +21991,14 @@ await client.conditions.listConditions();
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request:** `Respan.ListConditionsRequest` 
+    
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -22527,7 +22339,10 @@ curl -X POST "https://api.respan.ai/api/conditions/" \
 
 ```typescript
 await client.conditions.createCondition({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -22544,7 +22359,7 @@ await client.conditions.createCondition({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.CreateConditionRequest` 
     
 </dd>
 </dl>
@@ -22941,7 +22756,10 @@ curl -X POST "https://api.respan.ai/api/automations/" \
 
 ```typescript
 await client.automations.createAutomation({
-    "key": "value"
+    Authorization: "Bearer sk_live_xxxxx",
+    body: {
+        "key": "value"
+    }
 });
 
 ```
@@ -22958,7 +22776,7 @@ await client.automations.createAutomation({
 <dl>
 <dd>
 
-**request:** `Record<string, unknown>` 
+**request:** `Respan.CreateAutomationRequest` 
     
 </dd>
 </dl>
@@ -23300,6 +23118,7 @@ curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \
 
 ```typescript
 await client.automations.updateAutomation({
+    Authorization: "Bearer sk_live_xxxxx",
     automation_id: "automation_id",
     body: {
         "key": "value"
