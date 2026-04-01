@@ -3,6 +3,8 @@ export type { CreateCustomProviderRequest } from "./CreateCustomProviderRequest.
 export type { DeleteCustomModelRequest } from "./DeleteCustomModelRequest.js";
 export type { DeleteCustomProviderRequest } from "./DeleteCustomProviderRequest.js";
 export type { ListCustomModelsRequest } from "./ListCustomModelsRequest.js";
+export type { ListCustomProvidersRequest } from "./ListCustomProvidersRequest.js";
+export type { ListModelsRequest } from "./ListModelsRequest.js";
 export type { RetrieveCustomModelRequest } from "./RetrieveCustomModelRequest.js";
 export type { RetrieveCustomProviderRequest } from "./RetrieveCustomProviderRequest.js";
 export type { UpdateCustomModelRequest } from "./UpdateCustomModelRequest.js";

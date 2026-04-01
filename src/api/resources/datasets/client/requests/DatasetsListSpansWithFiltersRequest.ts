@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         dataset_id: "dataset_id",
  *         body: {
  *             "key": "value"
@@ -12,5 +13,7 @@
 export interface DatasetsListSpansWithFiltersRequest {
     /** Dataset Id */
     dataset_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     body: Record<string, unknown>;
 }

@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         batch_id: "batch_id"
  *     }
  */
 export interface RetrieveBatchRequest {
     /** The unique identifier of the batch to retrieve. Format: batch_xxxxx */
     batch_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

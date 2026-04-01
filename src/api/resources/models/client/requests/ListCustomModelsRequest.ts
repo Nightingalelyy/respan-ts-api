@@ -2,11 +2,15 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface ListCustomModelsRequest {
     /** Field to sort by. */
     sort_by?: string;
     /** If true, returns all models without pagination. */
     all?: boolean;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

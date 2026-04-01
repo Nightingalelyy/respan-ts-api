@@ -1,6 +1,6 @@
 {
     "name": "",
-    "version": "0.0.1",
+    "version": "0.0.0-20260401-d4f478c",
     "private": false,
     "repository": {
         "type": "git",
@@ -22,16 +22,27 @@
             },
             "default": "./dist/cjs/index.js"
         },
-        "./logs": {
+        "./spans": {
             "import": {
-                "types": "./dist/esm/api/resources/logs/exports.d.mts",
-                "default": "./dist/esm/api/resources/logs/exports.mjs"
+                "types": "./dist/esm/api/resources/spans/exports.d.mts",
+                "default": "./dist/esm/api/resources/spans/exports.mjs"
             },
             "require": {
-                "types": "./dist/cjs/api/resources/logs/exports.d.ts",
-                "default": "./dist/cjs/api/resources/logs/exports.js"
+                "types": "./dist/cjs/api/resources/spans/exports.d.ts",
+                "default": "./dist/cjs/api/resources/spans/exports.js"
             },
-            "default": "./dist/cjs/api/resources/logs/exports.js"
+            "default": "./dist/cjs/api/resources/spans/exports.js"
+        },
+        "./health": {
+            "import": {
+                "types": "./dist/esm/api/resources/health/exports.d.mts",
+                "default": "./dist/esm/api/resources/health/exports.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/api/resources/health/exports.d.ts",
+                "default": "./dist/cjs/api/resources/health/exports.js"
+            },
+            "default": "./dist/cjs/api/resources/health/exports.js"
         },
         "./traces": {
             "import": {

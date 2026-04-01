@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         prompt_id: "prompt_id",
  *         version: "version"
  *     }
@@ -12,4 +13,6 @@ export interface DeleteVersionRequest {
     prompt_id: string;
     /** Version */
     version: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

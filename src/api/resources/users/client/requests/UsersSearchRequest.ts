@@ -2,7 +2,9 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface UsersSearchRequest {
     /** Page number. */
@@ -13,6 +15,8 @@ export interface UsersSearchRequest {
     sort_by?: string;
     /** Filter by environment. Options: prod, test. */
     environment?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Filters to apply. Supported filter fields include: customer_identifier, name, email, number_of_requests, total_tokens, total_cost, active_days. */
     filters?: Record<string, unknown>;
 }
