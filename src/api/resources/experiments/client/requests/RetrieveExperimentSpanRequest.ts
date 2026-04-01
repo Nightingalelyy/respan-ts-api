@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         experiment_id: "experiment_id",
  *         log_id: "log_id"
  *     }
@@ -12,4 +13,6 @@ export interface RetrieveExperimentSpanRequest {
     experiment_id: string;
     /** The ID of the log to retrieve. */
     log_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

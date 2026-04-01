@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         model_name: "model_name"
  *     }
  */
 export interface CreateCustomModelRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Unique model name within your organization. This will be used to reference the model in API calls. */
     model_name: string;
     /** Base model to inherit properties from. Can be a global model (e.g., "gpt-4") or another custom model. */

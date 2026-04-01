@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         customer_identifier: "customer_identifier"
  *     }
  */
@@ -11,4 +12,6 @@ export interface RetrieveUserRequest {
     customer_identifier: string;
     /** Specify environment if you are not using the default. Options: prod, test. */
     environment?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

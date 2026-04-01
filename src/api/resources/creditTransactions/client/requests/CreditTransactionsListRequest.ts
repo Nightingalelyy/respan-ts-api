@@ -2,11 +2,15 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface CreditTransactionsListRequest {
     /** Page number for pagination. */
     page?: number;
     /** Number of items per page. Maximum is 1000. */
     page_size?: number;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }
