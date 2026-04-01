@@ -2,11 +2,15 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface ListBatchesRequest {
     /** Maximum number of batches to return. */
     limit?: number;
     /** Cursor for pagination. Use the last_id from a previous response to get the next page. */
     after?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         model_name: "model_name"
  *     }
  */
 export interface DeleteCustomModelRequest {
     /** The model's unique name to delete. */
     model_name: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

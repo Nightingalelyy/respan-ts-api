@@ -6,10 +6,13 @@ import type * as core from "../../../../../core/index.js";
  * @example
  *     {
  *         file: fs.createReadStream("/path/to/your/file"),
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         purpose: "purpose"
  *     }
  */
 export interface UploadFileRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** The file to upload. Must be a valid JSONL (JSON Lines) file for batch processing. */
     file: core.file.Uploadable;
     /** The intended purpose of the file. For batch jobs, use "batch". Supported values: - "batch" - For use with the Batch API */
