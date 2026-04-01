@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         dataset_id: "dataset_id",
  *         input: "input",
  *         output: "output"
@@ -11,6 +12,8 @@
 export interface CreateDatasetSpanRequest {
     /** Dataset Id */
     dataset_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** The input data - can be any JSON structure (objects, arrays, strings, etc.) */
     input: string;
     /** The output data - can be any JSON structure (objects, arrays, strings, etc.) */

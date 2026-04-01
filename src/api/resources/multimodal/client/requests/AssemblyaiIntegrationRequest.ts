@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         transcript_id: "transcript_id"
  *     }
  */
 export interface AssemblyaiIntegrationRequest {
     /** The AssemblyAI transcript ID to retrieve. */
     transcript_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

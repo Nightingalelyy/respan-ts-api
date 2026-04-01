@@ -1,1 +1,7 @@
+export * from "./BadRequestError.js";
+export * from "./InternalServerError.js";
+export * from "./NotFoundError.js";
+export * from "./ServiceUnavailableError.js";
+export * from "./TooManyRequestsError.js";
 export * from "./UnauthorizedError.js";
+export * from "./UnprocessableEntityError.js";

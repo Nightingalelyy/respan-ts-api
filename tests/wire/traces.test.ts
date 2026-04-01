@@ -7,12 +7,13 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("TracesClient", () => {
     test("list (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/traces/list/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -20,7 +21,10 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.list({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             key: "value",
@@ -29,12 +33,13 @@ describe("TracesClient", () => {
 
     test("list (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/traces/list/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -43,8 +48,11 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.list({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -52,18 +60,20 @@ describe("TracesClient", () => {
 
     test("retrieveTrace (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/traces/trace_unique_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.traces.retrieveTrace({
+            Authorization: "Bearer sk_live_xxxxx",
             trace_unique_id: "trace_unique_id",
         });
         expect(response).toEqual({
@@ -73,12 +83,13 @@ describe("TracesClient", () => {
 
     test("retrieveTrace (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -86,6 +97,7 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.retrieveTrace({
+                Authorization: "authorization",
                 trace_unique_id: "trace_unique_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -93,11 +105,18 @@ describe("TracesClient", () => {
 
     test("deleteTrace (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/traces/trace_unique_id/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/traces/trace_unique_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.traces.deleteTrace({
+            Authorization: "Bearer sk_live_xxxxx",
             trace_unique_id: "trace_unique_id",
         });
         expect(response).toEqual(undefined);
@@ -105,12 +124,13 @@ describe("TracesClient", () => {
 
     test("deleteTrace (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -118,6 +138,7 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.deleteTrace({
+                Authorization: "authorization",
                 trace_unique_id: "trace_unique_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -125,12 +146,13 @@ describe("TracesClient", () => {
 
     test("retrieveTracesSummary (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/clickhouse/traces/summary/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -138,7 +160,10 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.retrieveTracesSummary({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             key: "value",
@@ -147,12 +172,13 @@ describe("TracesClient", () => {
 
     test("retrieveTracesSummary (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/clickhouse/traces/summary/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -161,8 +187,11 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.retrieveTracesSummary({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -170,12 +199,13 @@ describe("TracesClient", () => {
 
     test("bulkDeleteTraces (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { filters: { key: "value" } };
         const rawResponseBody = { filters: { customer_identifier: { operator: "=", value: ["user@example.com"] } } };
         server
             .mockEndpoint()
             .post("/api/traces/bulk-delete/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -183,6 +213,7 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.bulkDeleteTraces({
+            Authorization: "Bearer sk_live_xxxxx",
             filters: {
                 key: "value",
             },
@@ -199,12 +230,13 @@ describe("TracesClient", () => {
 
     test("bulkDeleteTraces (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { filters: { filters: { key: "value" } } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/traces/bulk-delete/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -213,6 +245,7 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.bulkDeleteTraces({
+                Authorization: "authorization",
                 filters: {
                     filters: {
                         key: "value",
@@ -224,7 +257,7 @@ describe("TracesClient", () => {
 
     test("ingestTracesFromLogs (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = {
             status: "ok",
@@ -236,6 +269,7 @@ describe("TracesClient", () => {
         server
             .mockEndpoint()
             .post("/api/v1/traces/ingest")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -243,7 +277,10 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.ingestTracesFromLogs({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             status: "ok",
@@ -256,12 +293,13 @@ describe("TracesClient", () => {
 
     test("ingestTracesFromLogs (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/v1/traces/ingest")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -270,8 +308,11 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.ingestTracesFromLogs({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -279,12 +320,13 @@ describe("TracesClient", () => {
 
     test("ingestTracesViaOtlp (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { resourceSpans: ["resourceSpans"] };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/v2/traces")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -292,6 +334,7 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.ingestTracesViaOtlp({
+            Authorization: "Bearer sk_live_xxxxx",
             resourceSpans: ["resourceSpans"],
         });
         expect(response).toEqual({
@@ -301,12 +344,13 @@ describe("TracesClient", () => {
 
     test("ingestTracesViaOtlp (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { resourceSpans: ["resourceSpans", "resourceSpans"] };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/v2/traces")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -315,6 +359,7 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.ingestTracesViaOtlp({
+                Authorization: "authorization",
                 resourceSpans: ["resourceSpans", "resourceSpans"],
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
