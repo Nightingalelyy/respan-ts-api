@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         log_id: "log_id",
  *         score_id: "score_id"
  *     }
@@ -12,4 +13,6 @@ export interface DeleteSpanScoreRequest {
     log_id: string;
     /** Score Id */
     score_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

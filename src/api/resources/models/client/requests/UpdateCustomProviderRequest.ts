@@ -3,12 +3,15 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         provider_id: 1
  *     }
  */
 export interface UpdateCustomProviderRequest {
     /** The provider's primary key ID to update. */
     provider_id: number;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Human-readable provider name. */
     provider_name?: string;
     /** API key for the provider (write-only, never returned in responses). */

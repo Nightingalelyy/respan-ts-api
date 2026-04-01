@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         experiment_id: "experiment_id"
  *     }
  */
 export interface DeleteExperimentRequest {
     /** The ID of the experiment to delete. */
     experiment_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

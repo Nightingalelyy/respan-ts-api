@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         automation_id: "automation_id",
  *         body: {
  *             "key": "value"
@@ -12,5 +13,7 @@
 export interface UpdateAutomationRequest {
     /** Automation Id */
     automation_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     body: Record<string, unknown>;
 }

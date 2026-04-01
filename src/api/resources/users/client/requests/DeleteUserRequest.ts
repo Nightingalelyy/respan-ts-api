@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         customer_identifier: "customer_identifier"
  *     }
  */
 export interface DeleteUserRequest {
     /** Your unique identifier for this customer. */
     customer_identifier: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         unique_id: "unique_id"
  *     }
  */
 export interface RetrieveSpanRequest {
     /** The unique ID of the log to get. */
     unique_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }
