@@ -21,7 +21,7 @@ export declare namespace LogScoresClient {
 export class LogScoresClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<LogScoresClient.Options>;
 
-    constructor(options: LogScoresClient.Options) {
+    constructor(options: LogScoresClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
