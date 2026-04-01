@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         model_name: "model_name"
  *     }
  */
 export interface RetrieveCustomModelRequest {
     /** The model's unique name. Can include slashes (e.g., openai/gpt-4). */
     model_name: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

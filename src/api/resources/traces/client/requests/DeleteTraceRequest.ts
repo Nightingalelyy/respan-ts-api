@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         trace_unique_id: "trace_unique_id"
  *     }
  */
@@ -13,4 +14,6 @@ export interface DeleteTraceRequest {
     start_time?: string;
     /** ISO 8601 end of time range for efficient lookup. Defaults to current time. */
     end_time?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }
