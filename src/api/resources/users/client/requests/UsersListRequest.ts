@@ -2,7 +2,9 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface UsersListRequest {
     /** Page number. */
@@ -13,4 +15,6 @@ export interface UsersListRequest {
     sort_by?: string;
     /** Filter by environment. Options: prod, test. */
     environment?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         file_id: "file_id"
  *     }
  */
 export interface RetrieveFileRequest {
     /** The unique identifier of the file to retrieve. Format: file-xxxxx */
     file_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

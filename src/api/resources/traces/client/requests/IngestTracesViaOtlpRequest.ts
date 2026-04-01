@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         resourceSpans: ["resourceSpans"]
  *     }
  */
 export interface IngestTracesViaOtlpRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Array of resource spans. Each element represents spans from a single resource (service). */
     resourceSpans: string[];
 }

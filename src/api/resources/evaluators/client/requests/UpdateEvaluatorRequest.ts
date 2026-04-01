@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         evaluator_id: "evaluator_id",
  *         body: {
  *             "key": "value"
@@ -12,5 +13,7 @@
 export interface UpdateEvaluatorRequest {
     /** Evaluator Id */
     evaluator_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     body: Record<string, unknown>;
 }
