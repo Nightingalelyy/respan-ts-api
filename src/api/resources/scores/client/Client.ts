@@ -21,68 +21,12 @@ export declare namespace ScoresClient {
 export class ScoresClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<ScoresClient.Options>;
 
-    constructor(options: ScoresClient.Options) {
+    constructor(options: ScoresClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
     /**
      * Retrieves a list of all evaluation scores.
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/scores/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     *
-     * ```json 200 OK
-     * {
-     *   "count": 3,
-     *   "next": null,
-     *   "previous": null,
-     *   "results": [
-     *     {
-     *       "id": "eval_result_unique_id_1",
-     *       "created_at": "2024-01-15T10:30:00Z",
-     *       "type": "llm",
-     *       "environment": "test",
-     *       "numerical_value": 4.5,
-     *       "string_value": "Good quality",
-     *       "boolean_value": true,
-     *       "is_passed": false,
-     *       "cost": 0.0,
-     *       "evaluator_id": null,
-     *       "evaluator_slug": "quality_evaluator",
-     *       "log_id": "log_unique_id_1",
-     *       "dataset_id": null
-     *     },
-     *     {
-     *       "id": "eval_result_unique_id_2",
-     *       "created_at": "2024-01-15T11:15:00Z",
-     *       "type": "llm",
-     *       "environment": "production",
-     *       "numerical_value": 3.8,
-     *       "string_value": "Average quality",
-     *       "boolean_value": false,
-     *       "is_passed": true,
-     *       "cost": 0.0,
-     *       "evaluator_id": null,
-     *       "evaluator_slug": "relevance_evaluator",
-     *       "log_id": "log_unique_id_2",
-     *       "dataset_id": null
-     *     }
-     *   ]
-     * }
-     * ```
      *
      * @param {ScoresClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -142,70 +86,6 @@ export class ScoresClient {
 
     /**
      * Creates a new evaluation score.
-     *
-     *
-     * - `evaluator_id` *string*: UUID of evaluator created in Respan platform
-     *
-     *
-     * - `evaluator_slug` *string*: Custom string identifier for your evaluator
-     *
-     *
-     * - `numerical_value` *number*: Optional numerical score value
-     *
-     *
-     * - `string_value` *string*: Optional string score value
-     *
-     *
-     * - `boolean_value` *boolean*: Optional boolean score value
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/scores/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * data = {
-     *     "evaluator_slug": "my_custom_evaluator",
-     *     "numerical_value": 4.5,
-     *     "string_value": "Good response quality",
-     *     "boolean_value": True
-     * }
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.post(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```json Request
-     * {
-     *   "evaluator_slug": "my_custom_evaluator",
-     *   "numerical_value": 4.5,
-     *   "string_value": "Good response quality",
-     *   "boolean_value": true
-     * }
-     * ```
-     *
-     *
-     * ```json 201 Created
-     * {
-     *   "id": "eval_result_unique_id",
-     *   "created_at": "2024-01-15T10:30:00Z",
-     *   "type": "llm",
-     *   "environment": "test",
-     *   "numerical_value": 4.5,
-     *   "string_value": "Good response quality",
-     *   "boolean_value": true,
-     *   "is_passed": false,
-     *   "cost": 0.0,
-     *   "evaluator_id": null,
-     *   "evaluator_slug": "my_custom_evaluator",
-     *   "log_id": null,
-     *   "dataset_id": null
-     * }
-     * ```
      *
      * @param {Respan.CreateScoreRequest} request
      * @param {ScoresClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -274,40 +154,6 @@ export class ScoresClient {
     /**
      * Retrieves a specific evaluation score by ID.
      *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/scores/{id}/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     *
-     * ```json 200 OK
-     * {
-     *   "id": "eval_result_unique_id",
-     *   "created_at": "2024-01-15T10:30:00Z",
-     *   "type": "llm",
-     *   "environment": "test",
-     *   "numerical_value": 4.5,
-     *   "string_value": "Good quality",
-     *   "boolean_value": true,
-     *   "is_passed": false,
-     *   "cost": 0.0,
-     *   "evaluator_id": null,
-     *   "evaluator_slug": "quality_evaluator",
-     *   "log_id": "log_unique_id",
-     *   "dataset_id": null
-     * }
-     * ```
-     *
      * @param {Respan.RetrieveScoreRequest} request
      * @param {ScoresClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -375,26 +221,6 @@ export class ScoresClient {
     /**
      * Deletes an evaluation score.
      *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/scores/{id}/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.delete(url, headers=headers)
-     * print(response.status_code)  # Should print 204 for successful deletion
-     * ```
-     *
-     *
-     * ```json 204 No Content
-     * // No response body is returned for successful deletions.
-     * ```
-     *
      * @param {Respan.DeleteScoreRequest} request
      * @param {ScoresClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -461,60 +287,6 @@ export class ScoresClient {
 
     /**
      * Updates an existing evaluation score.
-     *
-     *
-     * - `numerical_value` *number*: Optional updated numerical score value
-     *
-     *
-     * - `string_value` *string*: Optional updated string score value
-     *
-     *
-     * - `boolean_value` *boolean*: Optional updated boolean score value
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/scores/{id}/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * data = {
-     *     "numerical_value": 4.8,
-     *     "string_value": "Excellent quality"
-     * }
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.patch(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```json Request
-     * {
-     *   "numerical_value": 4.8,
-     *   "string_value": "Excellent quality"
-     * }
-     * ```
-     *
-     *
-     * ```json 200 OK
-     * {
-     *   "id": "eval_result_unique_id",
-     *   "created_at": "2024-01-15T10:30:00Z",
-     *   "type": "llm",
-     *   "environment": "test",
-     *   "numerical_value": 4.8,
-     *   "string_value": "Excellent quality",
-     *   "boolean_value": true,
-     *   "is_passed": false,
-     *   "cost": 0.0,
-     *   "evaluator_id": null,
-     *   "evaluator_slug": "quality_evaluator",
-     *   "log_id": "log_unique_id",
-     *   "dataset_id": null
-     * }
-     * ```
      *
      * @param {Respan.UpdateScoreRequest} request
      * @param {ScoresClient.RequestOptions} requestOptions - Request-specific configuration.

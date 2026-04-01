@@ -8,6 +8,8 @@
  *     }
  */
 export interface CreateChatCompletionRequest {
+    /** Comma-separated beta feature flags. Available: token-breakdown-2026-03-26, env-scoped-integrations-2026-03-28 */
+    "X-Respan-Beta"?: string;
     /** List of messages to send to the endpoint in the OpenAI style, each of them following this format: Image processing: If you want to use the image processing feature, you need to use the following format to upload the image. */
     messages: string[];
     /** Specify which model to use. See the list of model here */
@@ -16,7 +18,7 @@ export interface CreateChatCompletionRequest {
     stream?: boolean;
     /** A list of tools the model may call. Currently, only functions are supported as a tool. Use this to provide an array of functions the model may generate JSON inputs for. */
     tools?: Record<string, unknown>[];
-    /** Controls which (if any) tool is called by the model. none means the model will not call any tool and instead generates a message. auto means the model can pick between generating a message or calling one or more tools. required means the model must call one or more tools. none is the default when no tools are present. auto is the default if tools are present. Specifying a particular tool via the code below forces the model to call that tool. */
+    /** Controls which (if any) tool is called by the model. none means the model will not call any tool and instead generates a message. */
     tool_choice?: Record<string, unknown>;
     /** Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim */
     frequency_penalty?: number;
@@ -36,7 +38,7 @@ export interface CreateChatCompletionRequest {
     presence_penalty?: number;
     /** Used to modify the probability of tokens appearing in the response */
     logit_bias?: Record<string, unknown>;
-    /** An object specifying the format that the model must output. Compatible with GPT-4 Turbo and all GPT-3.5 Turbo models newer than gpt-3.5-turbo-1106. Setting to { "type": "json_object" } enables JSON mode, which guarantees the message the model generates is valid JSON. If you want to specify your own output structure, use { "type": "json_schema", "json_schema": {...your shema}}. For more reference, please check OpenAI's guide on structured output You must have a "json" as a keyword in the prompt to use this feature. */
+    /** An object specifying the format that the model must output. Compatible with GPT-4 Turbo and all GPT-3.5 Turbo models newer than gpt-3.5-turbo-1106. */
     response_format?: Record<string, unknown>;
     /** Whether to enable parallel function calling during tool use. */
     parallel_tool_calls?: boolean;
@@ -62,9 +64,9 @@ export interface CreateChatCompletionRequest {
     disable_log?: boolean;
     /** We understand that you may have a custom name for your Azure deployment. Respan is using the model's origin name which may not be able to match your deployment. You can use this parameter to map the default name to your custom name. */
     model_name_map?: Record<string, unknown>;
-    /** Specify the list of models for the Respan LLM router to choose between. If not specified,{" "} all models will be used. See the list of models here If only one model is specified, it will be treated as if the model parameter is used and the router will not trigger. When the model parameter is used, the router will not trigger, and this parameter behaves as fallback_models. */
+    /** Specify the list of models for the Respan LLM router to choose between. If not specified,{" "} all models will be used. */
     models?: string[];
-    /** The list of providers to exclude from the LLM router's selection. All models under the provider will be excluded. See the list of providers here This only excludes providers in the LLM router, if model parameter takes precedence over this parameter, andfallback_models and safety net will still use the excluded models to catch failures. */
+    /** The list of providers to exclude from the LLM router's selection. All models under the provider will be excluded. */
     exclude_providers?: string[];
     /** The list of models to exclude from the LLM router's selection. See the list of models here This only excludes models in the LLM router, if model parameter takes precedence over this parameter, andfallback_models and safety net will still use the excluded models to catch failures. */
     exclude_models?: string[];
@@ -72,7 +74,7 @@ export interface CreateChatCompletionRequest {
     metadata?: Record<string, unknown>;
     /** You can use this parameter to send an extra custom tag with your request. This will help you to identify LLM spans faster than metadata parameter, because it's indexed. You can see it in Spans with name Custom ID field. */
     custom_identifier?: string;
-    /** Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. */
+    /** Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. Max 254 characters; auto-truncated if exceeded. */
     customer_identifier?: string;
     /** Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data here */
     customer_params?: Record<string, unknown>;
@@ -84,4 +86,8 @@ export interface CreateChatCompletionRequest {
     customer_api_keys?: Record<string, unknown>;
     /** Balance the load of your requests between different models. See the details of load balancing here. */
     loadbalance_models?: string[];
+    /** Group logs into a conversation thread. Logs with the same thread_identifier are grouped together. */
+    thread_identifier?: string;
+    /** Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike metadata which coerces to strings. */
+    properties?: Record<string, unknown>;
 }
