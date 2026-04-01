@@ -8,6 +8,7 @@ import { DatasetsClient } from "./api/resources/datasets/client/Client.js";
 import { EvaluatorsClient } from "./api/resources/evaluators/client/Client.js";
 import { ExperimentsClient } from "./api/resources/experiments/client/Client.js";
 import { GatewayClient } from "./api/resources/gateway/client/Client.js";
+import { HealthClient } from "./api/resources/health/client/Client.js";
 import { LogScoresClient } from "./api/resources/logScores/client/Client.js";
 import { LogsClient } from "./api/resources/logs/client/Client.js";
 import { ModelsClient } from "./api/resources/models/client/Client.js";
@@ -21,8 +22,8 @@ import { ThreadsClient } from "./api/resources/threads/client/Client.js";
 import { TracesClient } from "./api/resources/traces/client/Client.js";
 import { UsersClient } from "./api/resources/users/client/Client.js";
 import type { BaseClientOptions, BaseRequestOptions } from "./BaseClient.js";
-import { type NormalizedClientOptionsWithAuth, normalizeClientOptionsWithAuth } from "./BaseClient.js";
-import { mergeHeaders } from "./core/headers.js";
+import { type NormalizedClientOptions, normalizeClientOptions } from "./BaseClient.js";
+import { mergeHeaders, mergeOnlyDefinedHeaders } from "./core/headers.js";
 import * as core from "./core/index.js";
 import * as environments from "./environments.js";
 import { handleNonStatusCodeError } from "./errors/handleNonStatusCodeError.js";
@@ -35,8 +36,9 @@ export declare namespace RespanClient {
 }
 
 export class RespanClient {
-    protected readonly _options: NormalizedClientOptionsWithAuth<RespanClient.Options>;
+    protected readonly _options: NormalizedClientOptions<RespanClient.Options>;
     protected _logs: LogsClient | undefined;
+    protected _health: HealthClient | undefined;
     protected _traces: TracesClient | undefined;
     protected _threads: ThreadsClient | undefined;
     protected _users: UsersClient | undefined;
@@ -56,12 +58,16 @@ export class RespanClient {
     protected _conditions: ConditionsClient | undefined;
     protected _automations: AutomationsClient | undefined;
 
-    constructor(options: RespanClient.Options) {
-        this._options = normalizeClientOptionsWithAuth(options);
+    constructor(options: RespanClient.Options = {}) {
+        this._options = normalizeClientOptions(options);
     }
 
     public get logs(): LogsClient {
         return (this._logs ??= new LogsClient(this._options));
+    }
+
+    public get health(): HealthClient {
+        return (this._health ??= new HealthClient(this._options));
     }
 
     public get traces(): TracesClient {
@@ -502,31 +508,34 @@ export class RespanClient {
      * }
      * ```
      *
-     * @param {Record<string, unknown>} request
+     * @param {Respan.TextGenerationRequest} request
      * @param {RespanClient.RequestOptions} requestOptions - Request-specific configuration.
      *
      * @throws {@link Respan.UnauthorizedError}
      *
      * @example
      *     await client.textGeneration({
-     *         "key": "value"
+     *         Authorization: "Bearer sk_live_xxxxx",
+     *         body: {
+     *             "key": "value"
+     *         }
      *     })
      */
     public textGeneration(
-        request: Record<string, unknown>,
+        request: Respan.TextGenerationRequest,
         requestOptions?: RespanClient.RequestOptions,
     ): core.HttpResponsePromise<Respan.TextGenerationResponse> {
         return core.HttpResponsePromise.fromPromise(this.__textGeneration(request, requestOptions));
     }
 
     private async __textGeneration(
-        request: Record<string, unknown>,
+        request: Respan.TextGenerationRequest,
         requestOptions?: RespanClient.RequestOptions,
     ): Promise<core.WithRawResponse<Respan.TextGenerationResponse>> {
-        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const { Authorization: authorization, body: _body } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
-            _authRequest.headers,
             this._options?.headers,
+            mergeOnlyDefinedHeaders({ Authorization: authorization }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
@@ -541,7 +550,7 @@ export class RespanClient {
             contentType: "application/json",
             queryParameters: requestOptions?.queryParams,
             requestType: "json",
-            body: request,
+            body: _body,
             timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
             maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
             abortSignal: requestOptions?.abortSignal,

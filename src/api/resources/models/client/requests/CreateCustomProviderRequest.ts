@@ -3,11 +3,14 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         provider_id: "provider_id",
  *         provider_name: "provider_name"
  *     }
  */
 export interface CreateCustomProviderRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Unique provider identifier within your organization. */
     provider_id: string;
     /** Human-readable provider name. */

@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         dataset_id: "dataset_id",
  *         log_id: "log_id"
  *     }
@@ -12,4 +13,6 @@ export interface DeleteSpanRequest {
     dataset_id: string;
     /** Log Id */
     log_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }
