@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         experiment_id: "experiment_id",
  *         log_id: "log_id",
  *         body: {
@@ -15,5 +16,7 @@ export interface UpdateExperimentSpanRequest {
     experiment_id: string;
     /** The ID of the log to update. */
     log_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     body: Record<string, unknown>;
 }

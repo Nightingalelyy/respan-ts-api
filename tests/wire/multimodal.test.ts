@@ -7,12 +7,13 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("MultimodalClient", () => {
     test("embeddings (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { my_value_key: "my_value" };
         server
             .mockEndpoint()
             .post("/api/embeddings")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -20,7 +21,10 @@ describe("MultimodalClient", () => {
             .build();
 
         const response = await client.multimodal.embeddings({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             my_value_key: "my_value",
@@ -29,12 +33,13 @@ describe("MultimodalClient", () => {
 
     test("embeddings (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/embeddings")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -43,8 +48,11 @@ describe("MultimodalClient", () => {
 
         await expect(async () => {
             return await client.multimodal.embeddings({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -52,12 +60,13 @@ describe("MultimodalClient", () => {
 
     test("speechToText (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { my_value_key: "my_value" };
         server
             .mockEndpoint()
             .post("/api/audio/transcription")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -65,7 +74,10 @@ describe("MultimodalClient", () => {
             .build();
 
         const response = await client.multimodal.speechToText({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             my_value_key: "my_value",
@@ -74,12 +86,13 @@ describe("MultimodalClient", () => {
 
     test("speechToText (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/audio/transcription")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -88,8 +101,11 @@ describe("MultimodalClient", () => {
 
         await expect(async () => {
             return await client.multimodal.speechToText({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -97,12 +113,13 @@ describe("MultimodalClient", () => {
 
     test("textToSpeech (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { my_value_key: "my_value" };
         server
             .mockEndpoint()
             .post("/api/audio/speech")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -110,7 +127,10 @@ describe("MultimodalClient", () => {
             .build();
 
         const response = await client.multimodal.textToSpeech({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             my_value_key: "my_value",
@@ -119,12 +139,13 @@ describe("MultimodalClient", () => {
 
     test("textToSpeech (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/audio/speech")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -133,8 +154,11 @@ describe("MultimodalClient", () => {
 
         await expect(async () => {
             return await client.multimodal.textToSpeech({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -142,18 +166,20 @@ describe("MultimodalClient", () => {
 
     test("assemblyaiIntegration (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/assemblyai/v2/transcript/transcript_id")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.multimodal.assemblyaiIntegration({
+            Authorization: "Bearer sk_live_xxxxx",
             transcript_id: "transcript_id",
         });
         expect(response).toEqual({
@@ -163,12 +189,13 @@ describe("MultimodalClient", () => {
 
     test("assemblyaiIntegration (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/assemblyai/v2/transcript/transcript_id")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -176,6 +203,7 @@ describe("MultimodalClient", () => {
 
         await expect(async () => {
             return await client.multimodal.assemblyaiIntegration({
+                Authorization: "authorization",
                 transcript_id: "transcript_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);

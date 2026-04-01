@@ -7,12 +7,21 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("OpenAiBatchClient", () => {
     test("listFiles (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/files/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/files/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
-        const response = await client.openAiBatch.listFiles();
+        const response = await client.openAiBatch.listFiles({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
         expect(response).toEqual({
             key: "value",
         });
@@ -20,30 +29,41 @@ describe("OpenAiBatchClient", () => {
 
     test("listFiles (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/files/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/files/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
-            return await client.openAiBatch.listFiles();
+            return await client.openAiBatch.listFiles({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("retrieveFile (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/files/file_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.openAiBatch.retrieveFile({
+            Authorization: "Bearer sk_live_xxxxx",
             file_id: "file_id",
         });
         expect(response).toEqual({
@@ -53,12 +73,13 @@ describe("OpenAiBatchClient", () => {
 
     test("retrieveFile (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/files/file_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -66,6 +87,7 @@ describe("OpenAiBatchClient", () => {
 
         await expect(async () => {
             return await client.openAiBatch.retrieveFile({
+                Authorization: "authorization",
                 file_id: "file_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -73,11 +95,18 @@ describe("OpenAiBatchClient", () => {
 
     test("deleteFile (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/files/file_id/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/files/file_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.openAiBatch.deleteFile({
+            Authorization: "Bearer sk_live_xxxxx",
             file_id: "file_id",
         });
         expect(response).toEqual(undefined);
@@ -85,12 +114,13 @@ describe("OpenAiBatchClient", () => {
 
     test("deleteFile (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/files/file_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -98,6 +128,7 @@ describe("OpenAiBatchClient", () => {
 
         await expect(async () => {
             return await client.openAiBatch.deleteFile({
+                Authorization: "authorization",
                 file_id: "file_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -105,18 +136,20 @@ describe("OpenAiBatchClient", () => {
 
     test("retrieveFileContent (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/files/file_id/content/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.openAiBatch.retrieveFileContent({
+            Authorization: "Bearer sk_live_xxxxx",
             file_id: "file_id",
         });
         expect(response).toEqual({
@@ -126,12 +159,13 @@ describe("OpenAiBatchClient", () => {
 
     test("retrieveFileContent (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/files/file_id/content/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -139,6 +173,7 @@ describe("OpenAiBatchClient", () => {
 
         await expect(async () => {
             return await client.openAiBatch.retrieveFileContent({
+                Authorization: "authorization",
                 file_id: "file_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -146,12 +181,21 @@ describe("OpenAiBatchClient", () => {
 
     test("listBatches (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/v1/batches/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/v1/batches/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
-        const response = await client.openAiBatch.listBatches();
+        const response = await client.openAiBatch.listBatches({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
         expect(response).toEqual({
             key: "value",
         });
@@ -159,19 +203,28 @@ describe("OpenAiBatchClient", () => {
 
     test("listBatches (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/v1/batches/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/v1/batches/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
-            return await client.openAiBatch.listBatches();
+            return await client.openAiBatch.listBatches({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("createBatch (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {
             input_file_id: "input_file_id",
             endpoint: "endpoint",
@@ -181,6 +234,7 @@ describe("OpenAiBatchClient", () => {
         server
             .mockEndpoint()
             .post("/api/v1/batches/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -188,6 +242,7 @@ describe("OpenAiBatchClient", () => {
             .build();
 
         const response = await client.openAiBatch.createBatch({
+            Authorization: "Bearer sk_live_xxxxx",
             input_file_id: "input_file_id",
             endpoint: "endpoint",
             completion_window: "completion_window",
@@ -202,7 +257,7 @@ describe("OpenAiBatchClient", () => {
 
     test("createBatch (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {
             input_file_id: "input_file_id",
             endpoint: "endpoint",
@@ -212,6 +267,7 @@ describe("OpenAiBatchClient", () => {
         server
             .mockEndpoint()
             .post("/api/v1/batches/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -220,6 +276,7 @@ describe("OpenAiBatchClient", () => {
 
         await expect(async () => {
             return await client.openAiBatch.createBatch({
+                Authorization: "authorization",
                 input_file_id: "input_file_id",
                 endpoint: "endpoint",
                 completion_window: "completion_window",
@@ -229,18 +286,20 @@ describe("OpenAiBatchClient", () => {
 
     test("retrieveBatch (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/v1/batches/batch_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.openAiBatch.retrieveBatch({
+            Authorization: "Bearer sk_live_xxxxx",
             batch_id: "batch_id",
         });
         expect(response).toEqual({
@@ -250,12 +309,13 @@ describe("OpenAiBatchClient", () => {
 
     test("retrieveBatch (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/v1/batches/batch_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -263,6 +323,7 @@ describe("OpenAiBatchClient", () => {
 
         await expect(async () => {
             return await client.openAiBatch.retrieveBatch({
+                Authorization: "authorization",
                 batch_id: "batch_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -270,12 +331,13 @@ describe("OpenAiBatchClient", () => {
 
     test("cancelBatch (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/v1/batches/batch_id/cancel/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -283,6 +345,7 @@ describe("OpenAiBatchClient", () => {
             .build();
 
         const response = await client.openAiBatch.cancelBatch({
+            Authorization: "Bearer sk_live_xxxxx",
             batch_id: "batch_id",
             body: {
                 key: "value",
@@ -295,12 +358,13 @@ describe("OpenAiBatchClient", () => {
 
     test("cancelBatch (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/v1/batches/batch_id/cancel/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -309,6 +373,7 @@ describe("OpenAiBatchClient", () => {
 
         await expect(async () => {
             return await client.openAiBatch.cancelBatch({
+                Authorization: "authorization",
                 batch_id: "batch_id",
                 body: {
                     string: {

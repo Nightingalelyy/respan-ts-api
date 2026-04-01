@@ -2,9 +2,13 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface CreateScoreRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** UUID of evaluator created in Respan platform */
     evaluator_id?: string;
     /** Custom string identifier for your evaluator */

@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         filters: {
  *             "key": "value"
  *         }
@@ -15,6 +16,8 @@ export interface BulkDeleteTracesRequest {
     end_time?: string;
     /** Filter by environment (e.g., production, staging). */
     environment?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Filter object to select traces for deletion. Must be non-empty. Uses the same format as the List Traces endpoint. Available filter fields: - trace_unique_id, customer_identifier, environment - span_count, llm_call_count, error_count - total_cost, total_tokens, total_prompt_tokens, total_completion_tokens - Custom metadata: metadata__your_field See the Filters API Reference for complete operators and format documentation. */
     filters: Record<string, unknown>;
 }

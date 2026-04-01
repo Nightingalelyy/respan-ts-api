@@ -3,12 +3,15 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         model_name: "model_name"
  *     }
  */
 export interface UpdateCustomModelRequest {
     /** The model's unique name to update. */
     model_name: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Human-readable display name for the model. */
     display_name?: string;
     /** ID or provider_id of the custom provider to associate with this model. */
