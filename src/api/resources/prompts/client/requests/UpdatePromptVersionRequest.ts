@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         prompt_id: "prompt_id",
  *         version: "version",
  *         body: {
@@ -15,5 +16,7 @@ export interface UpdatePromptVersionRequest {
     prompt_id: string;
     /** Version */
     version: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     body: Record<string, unknown>;
 }

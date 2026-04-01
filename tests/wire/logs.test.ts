@@ -7,7 +7,7 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("LogsClient", () => {
     test("createSpan (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = {
             usage: {
@@ -20,13 +20,16 @@ describe("LogsClient", () => {
         server
             .mockEndpoint()
             .post("/api/request-logs/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
-        const response = await client.logs.createSpan();
+        const response = await client.logs.createSpan({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
         expect(response).toEqual({
             usage: {
                 prompt_tokens: 150,
@@ -41,12 +44,35 @@ describe("LogsClient", () => {
 
     test("createSpan (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/request-logs/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.createSpan({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("createSpan (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -54,18 +80,65 @@ describe("LogsClient", () => {
             .build();
 
         await expect(async () => {
-            return await client.logs.createSpan();
+            return await client.logs.createSpan({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("createSpan (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.createSpan({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("createSpan (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.createSpan({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
     });
 
     test("listSpans (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { operator: "operator" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { operator: "AND" };
         const rawResponseBody = { count: 1, next: "next", previous: "previous", results: [{ key: "value" }] };
         server
             .mockEndpoint({ once: false })
             .post("/api/request-logs/list/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
             .respondWith()
             .statusCode(200)
@@ -83,10 +156,13 @@ describe("LogsClient", () => {
             ],
         };
         const page = await client.logs.listSpans({
-            start_time: "start_time",
-            end_time: "end_time",
-            sort_by: "sort_by",
-            operator: "operator",
+            Authorization: "Bearer sk_live_xxxxx",
+            sort_by: "-cost",
+            start_time: "2025-01-01T00:00:00Z",
+            end_time: "2025-01-31T23:59:59Z",
+            environment: "production",
+            include_fields: "customer_identifier,model,cost,latency",
+            operator: "AND",
         });
 
         expect(expected.results).toEqual(page.data);
@@ -97,12 +173,36 @@ describe("LogsClient", () => {
 
     test("listSpans (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { operator: "operator" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { operator: "AND" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint({ once: false })
             .post("/api/request-logs/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.listSpans({
+                Authorization: "authorization",
+                operator: "AND",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("listSpans (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { operator: "AND" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint({ once: false })
+            .post("/api/request-logs/list/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
             .respondWith()
             .statusCode(401)
@@ -111,56 +211,61 @@ describe("LogsClient", () => {
 
         await expect(async () => {
             return await client.logs.listSpans({
-                start_time: "start_time",
-                end_time: "end_time",
-                sort_by: "sort_by",
-                operator: "operator",
+                Authorization: "authorization",
+                operator: "AND",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
-    test("getSpansSummary (1)", async () => {
+    test("listSpans (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = {};
-        const rawResponseBody = { start_time: "2025-08-15T00:00:00Z" };
-        server
-            .mockEndpoint()
-            .post("/api/request-logs/summary/")
-            .jsonBody(rawRequestBody)
-            .respondWith()
-            .statusCode(200)
-            .jsonBody(rawResponseBody)
-            .build();
-
-        const response = await client.logs.getSpansSummary();
-        expect(response).toEqual({
-            start_time: "2025-08-15T00:00:00Z",
-        });
-    });
-
-    test("getSpansSummary (2)", async () => {
-        const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = {};
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { operator: "AND" };
         const rawResponseBody = { key: "value" };
         server
-            .mockEndpoint()
-            .post("/api/request-logs/summary/")
-            .jsonBody(rawRequestBody)
+            .mockEndpoint({ once: false })
+            .post("/api/request-logs/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
             .respondWith()
-            .statusCode(401)
+            .statusCode(429)
             .jsonBody(rawResponseBody)
             .build();
 
         await expect(async () => {
-            return await client.logs.getSpansSummary();
-        }).rejects.toThrow(Respan.UnauthorizedError);
+            return await client.logs.listSpans({
+                Authorization: "authorization",
+                operator: "AND",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("listSpans (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { operator: "AND" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint({ once: false })
+            .post("/api/request-logs/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.listSpans({
+                Authorization: "authorization",
+                operator: "AND",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
     });
 
     test("retrieveSpan (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = {
             limit_info: {
@@ -186,12 +291,14 @@ describe("LogsClient", () => {
         server
             .mockEndpoint()
             .get("/api/request-logs/unique_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.logs.retrieveSpan({
+            Authorization: "Bearer sk_live_xxxxx",
             unique_id: "unique_id",
         });
         expect(response).toEqual({
@@ -219,12 +326,35 @@ describe("LogsClient", () => {
 
     test("retrieveSpan (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.retrieveSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("retrieveSpan (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -232,19 +362,353 @@ describe("LogsClient", () => {
 
         await expect(async () => {
             return await client.logs.retrieveSpan({
+                Authorization: "authorization",
                 unique_id: "unique_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrieveSpan (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.retrieveSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("retrieveSpan (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.retrieveSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("retrieveSpan (6)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.retrieveSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
+    test("patchLogSpan (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+
+        server
+            .mockEndpoint()
+            .patch("/api/request-logs/unique_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .build();
+
+        const response = await client.logs.patchLogSpan({
+            Authorization: "Bearer sk_live_xxxxx",
+            unique_id: "unique_id",
+        });
+        expect(response).toEqual(undefined);
+    });
+
+    test("patchLogSpan (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.patchLogSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("patchLogSpan (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.patchLogSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("patchLogSpan (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.patchLogSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("patchLogSpan (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.patchLogSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("patchLogSpan (6)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/request-logs/unique_id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.patchLogSpan({
+                Authorization: "authorization",
+                unique_id: "unique_id",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
+    test("getSpansSummary (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            total_cost: 12.45,
+            total_tokens: 150000,
+            total_prompt_tokens: 80000,
+            total_completion_tokens: 70000,
+            average_latency: 1.35,
+            average_cost: 0.012,
+            total_requests: 1024,
+            error_count: 12,
+        };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/summary/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.logs.getSpansSummary({
+            Authorization: "Bearer sk_live_xxxxx",
+            start_time: "2025-01-01T00:00:00Z",
+            end_time: "2025-01-31T23:59:59Z",
+            environment: "production",
+        });
+        expect(response).toEqual({
+            total_cost: 12.45,
+            total_tokens: 150000,
+            total_prompt_tokens: 80000,
+            total_completion_tokens: 70000,
+            average_latency: 1.35,
+            average_cost: 0.012,
+            total_requests: 1024,
+            error_count: 12,
+        });
+    });
+
+    test("getSpansSummary (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/summary/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.getSpansSummary({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("getSpansSummary (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/summary/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.getSpansSummary({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("getSpansSummary (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/summary/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.getSpansSummary({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("getSpansSummary (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/summary/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.getSpansSummary({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
     test("ingestSpansFromTraces (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = [{ trace_unique_id: "trace_abc123", span_unique_id: "span_xyz789" }];
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/traces/ingest/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -252,7 +716,13 @@ describe("LogsClient", () => {
             .build();
 
         const response = await client.logs.ingestSpansFromTraces({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: [
+                {
+                    trace_unique_id: "trace_abc123",
+                    span_unique_id: "span_xyz789",
+                },
+            ],
         });
         expect(response).toEqual({
             key: "value",
@@ -261,12 +731,16 @@ describe("LogsClient", () => {
 
     test("ingestSpansFromTraces (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = [
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+        ];
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/traces/ingest/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -275,9 +749,17 @@ describe("LogsClient", () => {
 
         await expect(async () => {
             return await client.logs.ingestSpansFromTraces({
-                string: {
-                    key: "value",
-                },
+                Authorization: "authorization",
+                body: [
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                ],
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });

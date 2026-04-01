@@ -7,7 +7,7 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("GatewayClient", () => {
     test("createChatCompletion (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { messages: ["messages"], model: "model" };
         const rawResponseBody = {
             role: "user",
@@ -19,6 +19,7 @@ describe("GatewayClient", () => {
         server
             .mockEndpoint()
             .post("/api/chat/completions")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -26,6 +27,7 @@ describe("GatewayClient", () => {
             .build();
 
         const response = await client.gateway.createChatCompletion({
+            Authorization: "Bearer sk_live_xxxxx",
             messages: ["messages"],
             model: "model",
         });
@@ -46,12 +48,13 @@ describe("GatewayClient", () => {
 
     test("createChatCompletion (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { messages: ["messages", "messages"], model: "model" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/chat/completions")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -60,8 +63,120 @@ describe("GatewayClient", () => {
 
         await expect(async () => {
             return await client.gateway.createChatCompletion({
+                Authorization: "authorization",
                 messages: ["messages", "messages"],
                 model: "model",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("createResponse (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { model: "model", input: "input" };
+        const rawResponseBody = {
+            id: "resp_abc123",
+            object: "response",
+            created_at: 1709155200,
+            model: "gpt-4o-mini",
+            output: [
+                {
+                    type: "message",
+                    role: "assistant",
+                    content: [
+                        {
+                            type: "output_text",
+                            text: "Why do programmers prefer dark mode? Because light attracts bugs!",
+                        },
+                    ],
+                },
+            ],
+            usage: { input_tokens: 12, output_tokens: 18, total_tokens: 30 },
+        };
+        server
+            .mockEndpoint()
+            .post("/api/responses")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.gateway.createResponse({
+            Authorization: "Bearer sk_live_xxxxx",
+            model: "model",
+            input: "input",
+        });
+        expect(response).toEqual({
+            id: "resp_abc123",
+            object: "response",
+            created_at: 1709155200,
+            model: "gpt-4o-mini",
+            output: [
+                {
+                    type: "message",
+                    role: "assistant",
+                    content: [
+                        {
+                            type: "output_text",
+                            text: "Why do programmers prefer dark mode? Because light attracts bugs!",
+                        },
+                    ],
+                },
+            ],
+            usage: {
+                input_tokens: 12,
+                output_tokens: 18,
+                total_tokens: 30,
+            },
+        });
+    });
+
+    test("createResponse (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { model: "model", input: "input" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/responses")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.gateway.createResponse({
+                Authorization: "authorization",
+                model: "model",
+                input: "input",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("createResponse (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { model: "model", input: "input" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/responses")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.gateway.createResponse({
+                Authorization: "authorization",
+                model: "model",
+                input: "input",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });

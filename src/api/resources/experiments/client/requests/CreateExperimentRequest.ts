@@ -3,11 +3,14 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         name: "name",
  *         dataset_id: "dataset_id"
  *     }
  */
 export interface CreateExperimentRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** The name of the experiment. */
     name: string;
     /** Description of the experiment. */

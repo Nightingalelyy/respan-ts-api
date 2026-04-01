@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         id: "id"
  *     }
  */
 export interface CreditTransactionsRetrieveRequest {
     /** The unique identifier of the transaction to retrieve (e.g., ct_1a2b3c4d5e6f7g8h) */
     id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

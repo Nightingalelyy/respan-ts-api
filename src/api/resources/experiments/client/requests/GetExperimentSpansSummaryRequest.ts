@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         experiment_id: "experiment_id",
  *         start_time: "start_time",
  *         end_time: "end_time"
@@ -15,4 +16,6 @@ export interface GetExperimentSpansSummaryRequest {
     start_time: string;
     /** Filter end time (ISO format). */
     end_time: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

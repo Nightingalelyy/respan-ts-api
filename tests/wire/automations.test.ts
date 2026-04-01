@@ -7,7 +7,7 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("AutomationsClient", () => {
     test("createAutomation (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = {
             id: "auto-eval-001",
@@ -43,6 +43,7 @@ describe("AutomationsClient", () => {
         server
             .mockEndpoint()
             .post("/api/automations/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -50,7 +51,10 @@ describe("AutomationsClient", () => {
             .build();
 
         const response = await client.automations.createAutomation({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             id: "auto-eval-001",
@@ -90,12 +94,13 @@ describe("AutomationsClient", () => {
 
     test("createAutomation (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/automations/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -104,8 +109,11 @@ describe("AutomationsClient", () => {
 
         await expect(async () => {
             return await client.automations.createAutomation({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -113,7 +121,7 @@ describe("AutomationsClient", () => {
 
     test("updateAutomation (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = {
             id: "auto-eval-001",
@@ -143,6 +151,7 @@ describe("AutomationsClient", () => {
         server
             .mockEndpoint()
             .patch("/api/automations/automation_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -150,6 +159,7 @@ describe("AutomationsClient", () => {
             .build();
 
         const response = await client.automations.updateAutomation({
+            Authorization: "Bearer sk_live_xxxxx",
             automation_id: "automation_id",
             body: {
                 key: "value",
@@ -187,12 +197,13 @@ describe("AutomationsClient", () => {
 
     test("updateAutomation (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/automations/automation_id/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -201,6 +212,7 @@ describe("AutomationsClient", () => {
 
         await expect(async () => {
             return await client.automations.updateAutomation({
+                Authorization: "authorization",
                 automation_id: "automation_id",
                 body: {
                     string: {

@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         name: "name"
  *     }
  */
 export interface CreateDatasetRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** The name of the dataset. */
     name: string;
     /** A description of the dataset. */
