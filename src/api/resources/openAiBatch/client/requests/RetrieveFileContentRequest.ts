@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         file_id: "file_id"
  *     }
  */
 export interface RetrieveFileContentRequest {
     /** The unique identifier of the file whose content you want to download. Format: file-xxxxx */
     file_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

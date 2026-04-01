@@ -2,17 +2,50 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         start_time: "2025-01-01T00:00:00Z",
+ *         end_time: "2025-01-31T23:59:59Z",
+ *         environment: "production"
+ *     }
  */
 export interface GetSpansSummaryRequest {
-    /** The start time for filtering spans in ISO 8601 format. If not provided, defaults to 1 hour ago. */
+    /** Start of time range (ISO 8601). */
     start_time?: string;
-    /** The end time for filtering spans in ISO 8601 format. If not provided, defaults to current time. */
+    /** End of time range (ISO 8601). */
     end_time?: string;
-    /** Whether to include spans from all environments. is_test parameter will override this parameter. Options: true, false. */
-    all_envs?: string;
-    /** Whether to include test spans only. This parameter will override the all_envs parameter. Options: true, false. */
-    is_test?: string;
-    /** The filters to be applied to the spans. */
-    filters?: Record<string, unknown>;
+    /** Filter by environment. */
+    environment?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Filter criteria. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference). */
+    filters?: Record<string, GetSpansSummaryRequest.Filters.Value>;
+}
+
+export namespace GetSpansSummaryRequest {
+    export namespace Filters {
+        export interface Value {
+            operator?: Value.Operator | undefined;
+            value?: unknown[] | undefined;
+        }
+
+        export namespace Value {
+            export const Operator = {
+                Empty: "",
+                Iexact: "iexact",
+                Lt: "lt",
+                Lte: "lte",
+                Gt: "gt",
+                Gte: "gte",
+                Contains: "contains",
+                Icontains: "icontains",
+                Startswith: "startswith",
+                Endswith: "endswith",
+                In: "in",
+                Isnull: "isnull",
+                Not: "not",
+            } as const;
+            export type Operator = (typeof Operator)[keyof typeof Operator];
+        }
+    }
 }

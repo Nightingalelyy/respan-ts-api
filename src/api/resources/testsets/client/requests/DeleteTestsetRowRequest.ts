@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         testset_id: "testset_id",
  *         row_index: 1
  *     }
@@ -12,4 +13,6 @@ export interface DeleteTestsetRowRequest {
     testset_id: string;
     /** The index of the row to delete. */
     row_index: number;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

@@ -3,33 +3,69 @@
 /**
  * @example
  *     {
- *         start_time: "start_time",
- *         end_time: "end_time",
- *         sort_by: "sort_by",
- *         operator: "operator"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         sort_by: "-cost",
+ *         start_time: "2025-01-01T00:00:00Z",
+ *         end_time: "2025-01-31T23:59:59Z",
+ *         environment: "production",
+ *         operator: "AND"
  *     }
  */
 export interface ListSpansRequest {
-    /** The start time for filtering spans in ISO 8601 format. If not provided, defaults to 1 hour ago. */
-    start_time: string;
-    /** The end time for filtering spans in ISO 8601 format. If not provided, defaults to current time. */
-    end_time: string;
-    /** The field to sort by. Default is -id (same as sort by -timestamp, but with better performance). - is for descending order, if not provided, it will be in ascending order. */
-    sort_by: string;
-    /** Whether to include spans from all environments. is_test parameter will override this parameter. Options: true, false. */
-    all_envs?: string;
-    /** Whether the span is a test call or not. This parameter will override the all_envs parameter. Options: true, false. */
-    is_test?: string;
-    /** Whether to retrieve the available filtering options. Enabling this could slow down the response time. Options: true, false. */
-    fetch_filters?: string;
-    /** The number of spans to return per page. Maximum is 1000. */
-    page_size?: number;
-    /** The page number of the current spans. */
+    /** Page number. */
     page?: number;
-    /** Comma separated fields to be included in the response spans. This parameter allows you to specify which fields should be returned to improve performance and reduce response size. */
-    include_fields?: string;
-    /** The filters to be applied to the spans. For available options in the response body, use the fetch_filters parameter. */
-    filters?: Record<string, unknown>;
-    /** Default is "" (equal). */
-    operator: string;
+    /** Results per page (max 1000). */
+    page_size?: number;
+    /** Field to sort by. Prefix `-` for descending. */
+    sort_by?: string;
+    /** Start of time range (ISO 8601). */
+    start_time?: string;
+    /** End of time range (ISO 8601). */
+    end_time?: string;
+    /** Filter by environment. */
+    environment?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Filter criteria. Keys are span field names, values define the operator and value. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference). */
+    filters?: Record<string, ListSpansRequest.Filters.Value>;
+    /** Logical operator to combine filters. */
+    operator: ListSpansRequest.Operator;
+}
+
+export namespace ListSpansRequest {
+    export namespace Filters {
+        export interface Value {
+            /** Filter operator. */
+            operator?: Value.Operator | undefined;
+            /** Filter value(s). */
+            value?: unknown[] | undefined;
+        }
+
+        export namespace Value {
+            /** Filter operator. */
+            export const Operator = {
+                Empty: "",
+                Iexact: "iexact",
+                Lt: "lt",
+                Lte: "lte",
+                Gt: "gt",
+                Gte: "gte",
+                Contains: "contains",
+                Icontains: "icontains",
+                Startswith: "startswith",
+                Endswith: "endswith",
+                In: "in",
+                Isnull: "isnull",
+                Not: "not",
+            } as const;
+            export type Operator = (typeof Operator)[keyof typeof Operator];
+        }
+    }
+
+    /** Logical operator to combine filters. */
+    export const Operator = {
+        And: "AND",
+        Or: "OR",
+    } as const;
+    export type Operator = (typeof Operator)[keyof typeof Operator];
 }
