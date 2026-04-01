@@ -3,12 +3,15 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         input_file_id: "input_file_id",
  *         endpoint: "endpoint",
  *         completion_window: "completion_window"
  *     }
  */
 export interface CreateBatchRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** ID of the uploaded JSONL file containing batch requests. Get this from the upload file endpoint. */
     input_file_id: string;
     /** The API endpoint to be used for all requests in the batch. Supported values: - "/v1/chat/completions" - For chat completion requests */

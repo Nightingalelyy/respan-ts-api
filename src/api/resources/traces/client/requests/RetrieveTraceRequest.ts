@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         trace_unique_id: "trace_unique_id"
  *     }
  */
 export interface RetrieveTraceRequest {
     /** Trace Unique Id */
     trace_unique_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

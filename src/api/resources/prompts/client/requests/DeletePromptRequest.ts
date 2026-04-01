@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         prompt_id: "prompt_id"
  *     }
  */
 export interface DeletePromptRequest {
     /** Prompt Id */
     prompt_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

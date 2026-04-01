@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         testset_id: "testset_id",
  *         body: {
  *             "key": "value"
@@ -12,5 +13,7 @@
 export interface UpdateTestsetRequest {
     /** The ID of the testset to update. */
     testset_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     body: Record<string, unknown>;
 }
