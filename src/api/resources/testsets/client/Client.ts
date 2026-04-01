@@ -21,7 +21,7 @@ export declare namespace TestsetsClient {
 export class TestsetsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<TestsetsClient.Options>;
 
-    constructor(options: TestsetsClient.Options) {
+    constructor(options: TestsetsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

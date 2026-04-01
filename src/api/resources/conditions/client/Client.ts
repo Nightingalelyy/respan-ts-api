@@ -21,7 +21,7 @@ export declare namespace ConditionsClient {
 export class ConditionsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<ConditionsClient.Options>;
 
-    constructor(options: ConditionsClient.Options) {
+    constructor(options: ConditionsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

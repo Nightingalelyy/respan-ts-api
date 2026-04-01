@@ -237,6 +237,25 @@ describe("LogsClient", () => {
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("patchLogSpan", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+
+        server
+            .mockEndpoint()
+            .patch("/api/request-logs/unique_id/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .build();
+
+        const response = await client.logs.patchLogSpan({
+            unique_id: "unique_id",
+        });
+        expect(response).toEqual(undefined);
+    });
+
     test("ingestSpansFromTraces (1)", async () => {
         const server = mockServerPool.createServer();
         const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
@@ -280,5 +299,106 @@ describe("LogsClient", () => {
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("bulkCreateSpans (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { logs: [{ key: "value" }] };
+        const rawResponseBody = {
+            success_count: 2,
+            error_count: 1,
+            errors: [{ index: 1, error: "Invalid logging format: Input should be a valid list" }],
+        };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/bulk/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.logs.bulkCreateSpans({
+            logs: [
+                {
+                    key: "value",
+                },
+            ],
+        });
+        expect(response).toEqual({
+            success_count: 2,
+            error_count: 1,
+            errors: [
+                {
+                    index: 1,
+                    error: "Invalid logging format: Input should be a valid list",
+                },
+            ],
+        });
+    });
+
+    test("bulkCreateSpans (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { logs: [{ logs: { key: "value" } }, { logs: { key: "value" } }] };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/bulk/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.bulkCreateSpans({
+                logs: [
+                    {
+                        logs: {
+                            key: "value",
+                        },
+                    },
+                    {
+                        logs: {
+                            key: "value",
+                        },
+                    },
+                ],
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("bulkCreateSpans (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { logs: [{ logs: { key: "value" } }, { logs: { key: "value" } }] };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/request-logs/bulk/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(422)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.logs.bulkCreateSpans({
+                logs: [
+                    {
+                        logs: {
+                            key: "value",
+                        },
+                    },
+                    {
+                        logs: {
+                            key: "value",
+                        },
+                    },
+                ],
+            });
+        }).rejects.toThrow(Respan.UnprocessableEntityError);
     });
 });

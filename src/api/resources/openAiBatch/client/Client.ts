@@ -21,7 +21,7 @@ export declare namespace OpenAiBatchClient {
 export class OpenAiBatchClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<OpenAiBatchClient.Options>;
 
-    constructor(options: OpenAiBatchClient.Options) {
+    constructor(options: OpenAiBatchClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

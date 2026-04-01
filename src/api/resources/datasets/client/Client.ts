@@ -21,7 +21,7 @@ export declare namespace DatasetsClient {
 export class DatasetsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<DatasetsClient.Options>;
 
-    constructor(options: DatasetsClient.Options) {
+    constructor(options: DatasetsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 

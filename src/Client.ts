@@ -8,6 +8,7 @@ import { DatasetsClient } from "./api/resources/datasets/client/Client.js";
 import { EvaluatorsClient } from "./api/resources/evaluators/client/Client.js";
 import { ExperimentsClient } from "./api/resources/experiments/client/Client.js";
 import { GatewayClient } from "./api/resources/gateway/client/Client.js";
+import { HealthClient } from "./api/resources/health/client/Client.js";
 import { LogScoresClient } from "./api/resources/logScores/client/Client.js";
 import { LogsClient } from "./api/resources/logs/client/Client.js";
 import { ModelsClient } from "./api/resources/models/client/Client.js";
@@ -36,6 +37,7 @@ export declare namespace RespanClient {
 
 export class RespanClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<RespanClient.Options>;
+    protected _health: HealthClient | undefined;
     protected _logs: LogsClient | undefined;
     protected _traces: TracesClient | undefined;
     protected _threads: ThreadsClient | undefined;
@@ -56,8 +58,12 @@ export class RespanClient {
     protected _conditions: ConditionsClient | undefined;
     protected _automations: AutomationsClient | undefined;
 
-    constructor(options: RespanClient.Options) {
+    constructor(options: RespanClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
+    }
+
+    public get health(): HealthClient {
+        return (this._health ??= new HealthClient(this._options));
     }
 
     public get logs(): LogsClient {

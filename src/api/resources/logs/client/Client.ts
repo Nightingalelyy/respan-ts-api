@@ -21,507 +21,14 @@ export declare namespace LogsClient {
 export class LogsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<LogsClient.Options>;
 
-    constructor(options: LogsClient.Options) {
+    constructor(options: LogsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
     /**
-     * This guide shows you how to create any type of LLM span in Respan using the **universal input/output design** that supports all span types.
+     * Create a span representing a single LLM interaction. Spans are the core data unit in Respan — every LLM call, agent step, or tool invocation is stored as a span.
      *
-     * <Warning>
-     * **Span size limit: 20MB**
-     *
-     * Each span payload has a maximum size limit of 20MB. This includes the `input`, `output`, and all other fields combined. Spans exceeding this limit will be rejected.
-     * </Warning>
-     *
-     * ## Input/Output
-     *
-     * **Respan uses universal `input` and `output` fields across all span types.**
-     *
-     * - **Chat completions**: Messages arrays
-     * - **Embeddings**: Text strings or arrays
-     * - **Transcriptions**: Audio metadata → text
-     * - **Speech**: Text → audio
-     * - **Workflows/Tasks**: Any custom data structure
-     * - **Agent operations**: Complex nested objects
-     *
-     * **How it works:**
-     * 1. You provide `input` and `output` fields in any structure (string, object, array, etc.)
-     * 2. Set `log_type` to indicate span type (`"chat"`, `"embedding"`, `"workflow"`, etc.)
-     * 3. Respan automatically extracts type-specific fields for backward compatibility
-     * 4. Your data is stored efficiently and retrieved with both universal and type-specific fields
-     *
-     * For complete `log_type` specifications, see [log types](/documentation/resources/reference/data-model#log-types).
-     *
-     * <Note>
-     * ### Legacy field support
-     *
-     * For backward compatibility, Respan still supports legacy fields:
-     *
-     *
-     * - `prompt_messages` *array*: **Legacy field.** Use `input` instead.
-     *
-     *
-     * - `completion_message` *object*: **Legacy field.** Use `output` instead.
-     *
-     * </Note>
-     *
-     *
-     * ## Request body
-     *
-     * ### Core fields
-     *
-     *
-     * - `input` *string | object | array*: Universal input field for the span. Structure depends on `log_type`:
-     * - **Chat**: JSON string of messages array or messages array directly
-     * - **Embedding**: Text string or array of strings
-     * - **Workflow/Task**: Any JSON-serializable structure
-     * - **Transcription**: Audio file reference or metadata object
-     * - **Speech**: Text string or TTS configuration object
-     *
-     * See the **Span Types** section below for complete specifications.
-     *
-     *
-     * **Example for Chat**
-     *
-     * ```json
-     * "input": "[{\"role\":\"system\",\"content\":\"You are helpful.\"},{\"role\":\"user\",\"content\":\"Hello\"}]"
-     * ```
-     *
-     *
-     * **Example for Embedding**
-     *
-     * ```json
-     * "input": "Respan is an LLM observability platform"
-     * ```
-     *
-     *
-     * **Example for Workflow**
-     *
-     * ```json
-     * "input": "{\"query\":\"Help with order #12345\",\"context\":{\"user_id\":\"123\"}}"
-     * ```
-     *
-     *
-     * - `output` *string | object | array*: Universal output field for the span. Structure depends on `log_type`:
-     * - **Chat**: JSON string of completion message or message object directly
-     * - **Embedding**: Array of vector embeddings
-     * - **Workflow/Task**: Any JSON-serializable result structure
-     * - **Transcription**: Transcribed text string
-     * - **Speech**: Audio file reference or base64 audio data
-     *
-     *
-     * **Example for Chat**
-     *
-     * ```json
-     * "output": "{\"role\":\"assistant\",\"content\":\"Hello! How can I help you?\"}"
-     * ```
-     *
-     *
-     * **Example for Embedding**
-     *
-     * ```json
-     * "output": "[0.123, -0.456, 0.789, ...]"
-     * ```
-     *
-     *
-     * - `log_type` *string*: Type of span being logged. Determines how `input` and `output` are parsed.
-     *
-     * **Supported types:**
-     * - `"chat"` - Chat completion requests (default)
-     * - `"completion"` - Legacy completion requests
-     * - `"response"` - OpenAI Response API
-     * - `"embedding"` - Embedding generation
-     * - `"transcription"` - Speech-to-text
-     * - `"speech"` - Text-to-speech
-     * - `"workflow"` or `"agent"` - Workflow/agent execution
-     * - `"task"` or `"tool"` - Task/tool execution
-     * - `"function"` - Function call
-     * - `"generation"` - Generation span
-     * - `"handoff"` - Agent handoff
-     * - `"guardrail"` - Safety check
-     * - `"custom"` - Custom span type
-     *
-     *
-     * **Default Behavior**
-     *
-     * If not specified, defaults to `"chat"`. For chat types, the system automatically extracts `prompt_messages` and `completion_message` from `input` and `output` for backward compatibility.
-     *
-     * For complete specifications of each type, see [log types](/documentation/resources/reference/data-model#log-types).
-     *
-     *
-     * - `model` *string*: The model used for the inference. Optional but recommended for chat/completion/embedding types.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * "model": "gpt-4o-mini"
-     * ```
-     *
-     *
-     * ### Telemetry
-     *
-     * Performance metrics and cost tracking for monitoring LLM efficiency.
-     *
-     *
-     * - `usage` *object*: Token usage information for the request.
-     *
-     *
-     * **Properties**
-     *
-     *
-     * - `prompt_tokens` *integer*: Number of tokens in the prompt/input.
-     *
-     *
-     * - `completion_tokens` *integer*: Number of tokens in the completion/output.
-     *
-     *
-     * - `total_tokens` *integer*: Total tokens (prompt + completion).
-     *
-     *
-     * - `prompt_tokens_details` *object*: Detailed breakdown of prompt tokens (e.g., cached tokens).
-     *
-     *
-     * - `cache_creation_prompt_tokens` *integer*: For Anthropic models: tokens used to create the cache.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     *   "usage": {
-     *     "prompt_tokens": 150,
-     *     "completion_tokens": 85,
-     *     "total_tokens": 235,
-     *     "prompt_tokens_details": {
-     *       "cached_tokens": 10
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     *
-     * - `cost` *float*: Cost of the inference in US dollars. If not provided, will be calculated automatically based on model pricing.
-     *
-     *
-     * - `latency` *float*: Total request latency in seconds (replaces deprecated `generation_time`).
-     *
-     * <Note>
-     * Previously called `generation_time`. For backward compatibility, both field names are supported.
-     * </Note>
-     *
-     *
-     * - `time_to_first_token` *float*: Time to first token (TTFT) in seconds. Useful for streaming responses and voice AI applications.
-     *
-     * <Note>
-     * Previously called `ttft`. Both field names are supported.
-     * </Note>
-     *
-     *
-     * - `tokens_per_second` *float*: Generation speed in tokens per second.
-     *
-     *
-     * ### Metadata
-     *
-     * Custom tracking and identification parameters for advanced analytics and filtering.
-     *
-     *
-     * - `metadata` *object*: You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     *   "metadata": {
-     *     "language": "en",
-     *     "environment": "production",
-     *     "version": "v1.0.0",
-     *     "feature": "chat_support",
-     *     "user_tier": "premium"
-     *   }
-     * }
-     * ```
-     *
-     *
-     * - `customer_identifier` *string*: An identifier for the customer that invoked this request. Helps with visualizing user activities. See [customer identifier details](/documentation/features/user-analytics/customer-identifier).
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * "customer_identifier": "user_123"
-     * ```
-     *
-     *
-     * - `customer_params` *object*: Extended customer information (alternative to individual customer fields).
-     *
-     *
-     * **Properties**
-     *
-     *
-     * - `customer_identifier` *string*: Customer identifier.
-     *
-     *
-     * - `name` *string*: Customer name.
-     *
-     *
-     * - `email` *string*: Customer email.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     *   "customer_params": {
-     *     "customer_identifier": "customer_123",
-     *     "name": "John Doe",
-     *     "email": "john.doe@example.com"
-     *   }
-     * }
-     * ```
-     *
-     *
-     * - `thread_identifier` *string*: A unique identifier for the conversation thread. Useful for multi-turn conversations.
-     *
-     *
-     * - `custom_identifier` *string*: Same functionality as `metadata`, but indexed for faster querying.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * "custom_identifier": "ticket_12345"
-     * ```
-     *
-     *
-     * - `group_identifier` *string*: Group identifier. Use to group related spans together.
-     *
-     *
-     * ### Workflow & tracing
-     *
-     * Parameters for distributed tracing and workflow tracking.
-     *
-     *
-     * - `trace_unique_id` *string*: Unique identifier for the trace. Used to link multiple spans together in distributed tracing.
-     *
-     *
-     * - `span_workflow_name` *string*: Name of the workflow this span belongs to.
-     *
-     *
-     * - `span_name` *string*: Name of this specific span/task within the workflow.
-     *
-     *
-     * - `span_parent_id` *string*: ID of the parent span. Used to build the trace hierarchy.
-     *
-     *
-     * ## Advanced parameters
-     *
-     * ### Tool calls and function calling
-     *
-     *
-     * - `tools` *array*: A list of tools the model may call. Currently, only functions are supported as a tool.
-     *
-     *
-     * **Properties**
-     *
-     *
-     * - `type` *string* **required**: The type of the tool. Currently, only `function` is supported.
-     *
-     *
-     * - `function` *object* **required**: **Properties**
-     *
-     *
-     * - `name` *string* **required**: The name of the function.
-     *
-     *
-     * - `description` *string*: A description of what the function does.
-     *
-     *
-     * - `parameters` *object*: The parameters the function accepts.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * "tools": [
-     *     {
-     *         "type": "function",
-     *         "function": {
-     *             "name": "get_current_weather",
-     *             "description": "Get the current weather in a given location",
-     *             "parameters": {
-     *                 "type": "object",
-     *                 "properties": {
-     *                     "location": {
-     *                         "type": "string",
-     *                         "description": "The city and state, e.g. San Francisco, CA"
-     *                     },
-     *                     "unit": {"type": "string", "enum": ["celsius", "fahrenheit"]}
-     *                 },
-     *                 "required": ["location"]
-     *             }
-     *         }
-     *     }
-     * ]
-     * ```
-     *
-     *
-     * - `tool_choice` *string | object*: Controls which (if any) tool is called by the model. Can be `"none"`, `"auto"`, or an object specifying a specific tool.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * "tool_choice": {
-     *     "type": "function",
-     *     "function": {
-     *         "name": "get_current_weather"
-     *     }
-     * }
-     * ```
-     *
-     *
-     * ### Response configuration
-     *
-     *
-     * - `response_format` *object*: Setting to `{ "type": "json_schema", "json_schema": {...} }` enables Structured Outputs.
-     *
-     *
-     * **Possible types**
-     *
-     * - **Text**: `{ "type": "text" }` - Default response format
-     * - **JSON Schema**: `{ "type": "json_schema", "json_schema": {...} }` - Structured outputs
-     * - **JSON Object**: `{ "type": "json_object" }` - Legacy JSON format
-     *
-     *
-     * ### Model configuration
-     *
-     *
-     * - `temperature` *number*: Controls randomness in the output (0-2). Higher values produce more random responses.
-     *
-     *
-     * - `top_p` *number*: Nucleus sampling parameter. Alternative to temperature.
-     *
-     *
-     * - `frequency_penalty` *number*: Penalizes tokens based on their frequency in the text so far.
-     *
-     *
-     * - `presence_penalty` *number*: Penalizes tokens based on whether they appear in the text so far.
-     *
-     *
-     * - `max_tokens` *integer*: Maximum number of tokens to generate.
-     *
-     *
-     * - `stop` *array[string]*: Stop sequences where generation will stop.
-     *
-     *
-     * ### Error handling and status
-     *
-     *
-     * - `status_code` *integer*: The HTTP status code for the request. Default is 200 (success).
-     *
-     *
-     * **Supported status codes**
-     *
-     * All valid HTTP status codes are supported: `200`, `201`, `400`, `401`, `403`, `404`, `429`, `500`, `502`, `503`, `504`, etc.
-     *
-     *
-     * - `error_message` *string*: Error message if the request failed. Default is empty string.
-     *
-     *
-     * - `warnings` *string | object*: Any warnings that occurred during the request.
-     *
-     *
-     * - `status` *string*: Request status. Common values: `"success"`, `"error"`.
-     *
-     *
-     * ### Additional configuration
-     *
-     *
-     * - `stream` *boolean*: Whether the response was streamed.
-     *
-     *
-     * - `prompt_id` *string*: ID of the prompt template used. See [Prompts documentation](/documentation/features/prompt-management/manage-prompts).
-     *
-     *
-     * - `prompt_name` *string*: Name of the prompt template.
-     *
-     *
-     * - `is_custom_prompt` *boolean*: Whether the prompt is a custom prompt. Set to `true` if using custom `prompt_id`.
-     *
-     *
-     * - `timestamp` *string*: ISO 8601 timestamp when the request completed.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * "timestamp": "2025-01-01T10:30:00Z"
-     * ```
-     *
-     *
-     * - `start_time` *string*: ISO 8601 timestamp when the request started.
-     *
-     *
-     * - `full_request` *object*: The full request object. Useful for logging additional configuration parameters.
-     *
-     * <Note>
-     * Tool calls and other nested objects will be automatically extracted from `full_request`.
-     * </Note>
-     *
-     *
-     * - `full_response` *object*: The full response object from the model provider.
-     *
-     *
-     * ### Pricing configuration
-     *
-     *
-     * - `prompt_unit_price` *number*: Custom price per 1M prompt tokens. Used for self-hosted or fine-tuned models.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * "prompt_unit_price": 0.0042  // $0.0042 per 1M tokens
-     * ```
-     *
-     *
-     * - `completion_unit_price` *number*: Custom price per 1M completion tokens. Used for self-hosted or fine-tuned models.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * "completion_unit_price": 0.0042  // $0.0042 per 1M tokens
-     * ```
-     *
-     *
-     * ### API controls
-     *
-     *
-     * - `respan_api_controls` *object*: Control the behavior of the Respan logging API.
-     *
-     *
-     * **Properties**
-     *
-     *
-     * - `block` *boolean*: If `false`, the server immediately returns initialization status without waiting for log completion.
-     *
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     *   "respan_api_controls": {
-     *     "block": true
-     *   }
-     * }
-     * ```
-     *
-     *
-     * - `positive_feedback` *boolean*: Whether the user liked the output. `true` means positive feedback.
+     * Span size limit: 20MB per payload.
      *
      * @param {Respan.CreateSpanRequest} request
      * @param {LogsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -1906,6 +1413,115 @@ export class LogsClient {
     }
 
     /**
+     * Updates mutable fields of a span. Currently supports pinning for infinite retention, feedback annotations, and metadata updates.
+     *
+     * ## Pin a span
+     *
+     * Set `is_pinned` to `true` to prevent the span from being deleted by your organization's retention TTL policy. Pinned spans are preserved indefinitely.
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/request-logs/{unique_id}/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     *
+     * # Pin a span
+     * response = requests.patch(url, headers=headers, json={"is_pinned": True})
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/request-logs/{unique_id}/', {
+     *   method: 'PATCH',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   },
+     *   body: JSON.stringify({ is_pinned: true })
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * ## Unpin a span
+     *
+     * ```bash
+     * curl -X PATCH "https://api.respan.ai/api/request-logs/{unique_id}/" \
+     *   -H "Authorization: Bearer YOUR_API_KEY" \
+     *   -H "Content-Type: application/json" \
+     *   -d '{"is_pinned": false}'
+     * ```
+     *
+     * @param {Respan.PatchLogSpanRequest} request
+     * @param {LogsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @example
+     *     await client.logs.patchLogSpan({
+     *         unique_id: "unique_id"
+     *     })
+     */
+    public patchLogSpan(
+        request: Respan.PatchLogSpanRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): core.HttpResponsePromise<void> {
+        return core.HttpResponsePromise.fromPromise(this.__patchLogSpan(request, requestOptions));
+    }
+
+    private async __patchLogSpan(
+        request: Respan.PatchLogSpanRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<void>> {
+        const { unique_id: uniqueId, ..._body } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/request-logs/${core.url.encodePathParam(uniqueId)}/`,
+            ),
+            method: "PATCH",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: undefined, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            throw new errors.RespanError({
+                statusCode: _response.error.statusCode,
+                body: _response.error.body,
+                rawResponse: _response.rawResponse,
+            });
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "PATCH",
+            "/api/request-logs/{unique_id}/",
+        );
+    }
+
+    /**
      * Ingest trace data as spans. This endpoint allows you to convert trace data into span format for storage and analysis using the **universal input/output design**.
      *
      * ## Universal input/output support
@@ -2200,5 +1816,144 @@ export class LogsClient {
         }
 
         return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/traces/ingest/");
+    }
+
+    /**
+     * Creates multiple span entries in a single request. Useful for batch imports and CSV upload workflows.
+     *
+     * - Up to **500** spans per request
+     * - Per-row error handling (partial failures do not abort the batch)
+     *
+     *
+     * - `logs` *array* **required**: Array of span objects (max 500). Each follows the same schema as the [Create span](/api-reference/observe/logs/create-span) endpoint.
+     *
+     *
+     * ```Python Python
+     * import requests
+     *
+     * url = "https://api.respan.ai/api/request-logs/bulk/"
+     * api_key = "YOUR_RESPAN_API_KEY"
+     * headers = {
+     *     "Authorization": f"Bearer {api_key}",
+     *     "Content-Type": "application/json"
+     * }
+     * data = {
+     *     "logs": [
+     *         {
+     *             "model": "gpt-4o",
+     *             "prompt_messages": [{"role": "user", "content": "What is 2+2?"}],
+     *             "completion_message": {"role": "assistant", "content": "4"},
+     *             "usage": {"prompt_tokens": 10, "completion_tokens": 1}
+     *         },
+     *         {
+     *             "model": "gpt-4o",
+     *             "prompt_messages": [{"role": "user", "content": "Summarize this."}],
+     *             "completion_message": {"role": "assistant", "content": "The document discusses..."},
+     *             "usage": {"prompt_tokens": 150, "completion_tokens": 50}
+     *         }
+     *     ]
+     * }
+     *
+     * response = requests.post(url, headers=headers, json=data)
+     * print(response.json())
+     * ```
+     *
+     * ```TypeScript TypeScript
+     * fetch('https://api.respan.ai/api/request-logs/bulk/', {
+     *   method: 'POST',
+     *   headers: {
+     *     'Content-Type': 'application/json',
+     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+     *   },
+     *   body: JSON.stringify({
+     *     logs: [
+     *       {
+     *         model: "gpt-4o",
+     *         prompt_messages: [{role: "user", content: "What is 2+2?"}],
+     *         completion_message: {role: "assistant", content: "4"},
+     *         usage: {prompt_tokens: 10, completion_tokens: 1}
+     *       },
+     *       {
+     *         model: "gpt-4o",
+     *         prompt_messages: [{role: "user", content: "Summarize this."}],
+     *         completion_message: {role: "assistant", content: "The document discusses..."},
+     *         usage: {prompt_tokens: 150, completion_tokens: 50}
+     *       }
+     *     ]
+     *   })
+     * })
+     * .then(response => response.json())
+     * .then(data => console.log(data));
+     * ```
+     *
+     * @param {Respan.BulkCreateSpansRequest} request
+     * @param {LogsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     * @throws {@link Respan.UnprocessableEntityError}
+     *
+     * @example
+     *     await client.logs.bulkCreateSpans({
+     *         logs: [{
+     *                 "key": "value"
+     *             }]
+     *     })
+     */
+    public bulkCreateSpans(
+        request: Respan.BulkCreateSpansRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): core.HttpResponsePromise<Respan.BulkCreateSpansResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__bulkCreateSpans(request, requestOptions));
+    }
+
+    private async __bulkCreateSpans(
+        request: Respan.BulkCreateSpansRequest,
+        requestOptions?: LogsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Respan.BulkCreateSpansResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/request-logs/bulk/",
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: request,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Respan.BulkCreateSpansResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                case 422:
+                    throw new Respan.UnprocessableEntityError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/request-logs/bulk/");
     }
 }
