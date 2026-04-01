@@ -21,43 +21,12 @@ export declare namespace DatasetsClient {
 export class DatasetsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<DatasetsClient.Options>;
 
-    constructor(options: DatasetsClient.Options) {
+    constructor(options: DatasetsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
     /**
-     * ## Authentication
-     *
      * - API key: `Authorization: Bearer `
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * {
-     *   "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-     *   "name": "Support Conversations - July",
-     *   "type": "sampling",
-     *   "description": "Sampled support chats for July",
-     *   "created_at": "2025-07-26T00:00:00Z",
-     *   "updated_at": "2025-07-27T08:10:00Z",
-     *   "organization": 123,
-     *   "initial_log_filters": { "status_code": { "operator": "eq", "value": 200 } },
-     *   "unique_organization_ids": [],
-     *   "timestamps": [],
-     *   "log_count": 250,
-     *   "evaluator": null,
-     *   "status": "ready",
-     *   "running_status": "pending",
-     *   "running_progress": 0,
-     *   "running_at": null,
-     *   "completed_annotation_count": 0
-     * }
-     * ```
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset not found or not in your organization
      *
      * @param {Respan.RetrieveDatasetRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -124,16 +93,7 @@ export class DatasetsClient {
     }
 
     /**
-     * ## Authentication
-     *
-     * - API key: `Authorization: Bearer `
-     *
-     * Response (204 No Content)
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset not found or not in your organization
+     * Delete a dataset and all its associated data.
      *
      * @param {Respan.DeleteDatasetRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -205,48 +165,7 @@ export class DatasetsClient {
     }
 
     /**
-     * ## Authentication
-     *
      * - API key: `Authorization: Bearer `
-     *
-     * Request body example:
-     *
-     * ```json
-     * {
-     *   "name": "Support Conversations - July (v2)",
-     *   "description": "Renamed"
-     * }
-     * ```
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * {
-     *   "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-     *   "name": "Support Conversations - July (v2)",
-     *   "type": "sampling",
-     *   "description": "Renamed",
-     *   "created_at": "2025-07-26T00:00:00Z",
-     *   "updated_at": "2025-07-27T08:10:00Z",
-     *   "organization": 123,
-     *   "initial_log_filters": { "status_code": { "operator": "eq", "value": 200 } },
-     *   "unique_organization_ids": [],
-     *   "timestamps": [],
-     *   "log_count": 250,
-     *   "evaluator": null,
-     *   "status": "ready",
-     *   "running_status": "pending",
-     *   "running_progress": 0,
-     *   "running_at": null,
-     *   "completed_annotation_count": 0
-     * }
-     * ```
-     *
-     * Errors:
-     *
-     * - 400 Bad Request — Invalid payload
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset not found or not in your organization
      *
      * @param {Respan.UpdateDatasetRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -321,128 +240,6 @@ export class DatasetsClient {
     /**
      * Creates a new dataset, either populated with existing spans or empty for manual population. You can specify filters and sampling rate to select which spans to include, or create an empty dataset to add spans manually later.
      *
-     * ## Authentication
-     *
-     * All endpoints require API key authentication:
-     *
-     * ```bash
-     * Authorization: Bearer YOUR_API_KEY
-     * ```
-     *
-     * ## Parameters
-     *
-     *
-     * - `name` *string* **required**: The name of the dataset.
-     *
-     *
-     * - `description` *string*: A description of the dataset.
-     *
-     *
-     * - `sampling` *integer*: Percentage of spans to include (0-100).
-     *
-     *
-     * - `start_time` *string*: ISO 8601 timestamp for span filtering. Required when `is_empty` is false or not provided. Ignored when `is_empty` is true.
-     *
-     *
-     * - `end_time` *string*: ISO 8601 timestamp for span filtering. Required when `is_empty` is false or not provided. Ignored when `is_empty` is true.
-     *
-     *
-     * - `is_empty` *boolean*: Create empty dataset. When `true`, `start_time` and `end_time` are ignored.
-     *
-     *
-     * - `initial_log_filters` *object*: Filters to apply to select spans for the dataset.
-     *
-     * **Example**
-     *
-     * ```json
-     *     {
-     *       "id": {
-     *         "operator": "in",
-     *         "value": ["log_id_1", "log_id_2"]
-     *       }
-     *     }
-     *     ```
-     *
-     *
-     * ## Request Examples
-     *
-     *
-     * ```python Python - Populated Dataset
-     *
-     *
-     * url = "https://api.respan.ai/api/datasets/"
-     *
-     * payload = json.dumps({
-     *   "name": "Support Conversations - July",
-     *   "description": "Sampled support chats for July",
-     *   "sampling": 40,
-     *   "start_time": "2025-07-01T00:00:00Z",
-     *   "end_time": "2025-07-31T23:59:59Z",
-     *   "initial_log_filters": {
-     *     "status_code": {
-     *       "operator": "eq",
-     *       "value": 200
-     *     }
-     *   }
-     * })
-     * headers = {
-     *   'Authorization': 'Bearer YOUR_API_KEY',
-     *   'Content-Type': 'application/json'
-     * }
-     *
-     * response = requests.request("POST", url, headers=headers, data=payload)
-     *
-     * print(response.text)
-     * ```
-     *
-     * ```python Python - Empty Dataset
-     *
-     *
-     * url = "https://api.respan.ai/api/datasets/"
-     *
-     * payload = json.dumps({
-     *   "name": "Custom Workflow Logs",
-     *   "description": "Manually curated logs for workflow analysis",
-     *   "is_empty": true
-     * })
-     * headers = {
-     *   'Authorization': 'Bearer YOUR_API_KEY',
-     *   'Content-Type': 'application/json'
-     * }
-     *
-     * response = requests.request("POST", url, headers=headers, data=payload)
-     *
-     * print(response.text)
-     * ```
-     *
-     *
-     * ## Response
-     *
-     *
-     * ```json 201 Created - Populated Dataset
-     * {
-     *   "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-     *   "name": "Support Conversations - July",
-     *   "description": "Sampled support chats for July",
-     *   "type": "sampling",
-     *   "status": "ready",
-     *   "log_count": 250,
-     *   "created_at": "2025-07-26T00:00:00Z"
-     * }
-     * ```
-     *
-     * ```json 201 Created - Empty Dataset
-     * {
-     *   "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-     *   "name": "Custom Workflow Logs",
-     *   "description": "Manually curated logs for workflow analysis",
-     *   "type": "sampling",
-     *   "status": "ready",
-     *   "log_count": 0,
-     *   "created_at": "2025-12-09T10:00:00Z"
-     * }
-     * ```
-     *
      * @param {Respan.CreateDatasetRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -510,45 +307,7 @@ export class DatasetsClient {
     }
 
     /**
-     * ## Authentication
-     *
      * - API key: `Authorization: Bearer `
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * {
-     *   "count": 1,
-     *   "next": null,
-     *   "previous": null,
-     *   "results": [
-     *     {
-     *       "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-     *       "organization_id": 123,
-     *       "updated_by": {
-     *         "first_name": "Ann",
-     *         "last_name": "Lee",
-     *         "email": "ann@example.com"
-     *       },
-     *       "log_count": 250,
-     *       "name": "Support Conversations - July",
-     *       "log_ids": ["..."],
-     *       "description": "Sampled support chats for July",
-     *       "type": "sampling",
-     *       "status": "ready",
-     *       "created_at": "2025-07-26T00:00:00Z",
-     *       "updated_at": "2025-07-27T08:10:00Z",
-     *       "completed_annotation_count": 0,
-     *       "running_status": "pending",
-     *       "running_progress": 0
-     *     }
-     *   ]
-     * }
-     * ```
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
      *
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -610,96 +369,6 @@ export class DatasetsClient {
 
     /**
      * This endpoint retrieves the spans that have been added to a dataset. It supports pagination, filtering, and ordering.
-     *
-     * ## Authentication
-     *
-     * - API key: `Authorization: Bearer `
-     *
-     * Query Parameters:
-     *
-     * - page (integer, optional): Page number for pagination (default: 1)
-     * - page_size (integer, optional): Number of results per page (default: varies based on pagination settings)
-     * - sort_by (string, optional): Field to order results by (default: unique_id). Use a leading minus for descending (e.g. `-timestamp`).
-     * - retrieval_mode (string, optional): Set to `"async"` for background full-object loading when listing many spans.
-     *
-     * Request example:
-     *
-     * ```bash
-     * GET /api/datasets/{dataset_id}/logs/list/?page=1&page_size=10&sort_by=-timestamp
-     * ```
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * {
-     *   "count": 250,
-     *   "next": "https://api.respan.ai/api/datasets/{dataset_id}/logs/list/?page=2&page_size=10&sort_by=-timestamp",
-     *   "previous": null,
-     *   "results": [
-     *     {
-     *       "id": "abc123...",
-     *       "organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-     *       "environment": "prod",
-     *       "timestamp": "2025-10-06T02:40:29.250313Z",
-     *       "start_time": "2025-10-06T02:40:29.250313Z",
-     *       "prompt_tokens": 2020,
-     *       "completion_tokens": 25,
-     *       "total_request_tokens": 2045,
-     *       "cost": 0.0010475,
-     *       "model": "gpt-3.5-turbo",
-     *       "latency": 0.516,
-     *       "status_code": 200,
-     *       "status": "success",
-     *       "prompt": "Hi, this is Taylor calling from HONK...",
-     *       "completion": "Alright, so that's about 120 minutes...",
-     *       "dataset_id": "6dee217e-18c6-468e-ab6d-7b97e2115752",
-     *       "annotation_status": "completed",
-     *       "annotation_completed_by": {
-     *         "first_name": "",
-     *         "last_name": "",
-     *         "email": ""
-     *       },
-     *       "scores": [...]
-     *     }
-     *   ],
-     *   "filters_data": {
-     *     "status_code": {...},
-     *     "model": {...},
-     *     ...
-     *   }
-     * }
-     * ```
-     *
-     * <Note>
-     * The same URL supports **POST** with a JSON body for complex filtering (e.g. `filters`, `page`, `page_size`). See [List spans with filters](/api-reference/evals/datasets/list-spans-with-filters) for the POST contract.
-     * </Note>
-     *
-     * Response Fields:
-     *
-     * - count (integer): Total number of spans in the dataset matching the filters
-     * - next (string|null): URL for the next page of results
-     * - previous (string|null): URL for the previous page of results
-     * - results (array): Array of span objects with their details
-     * - filters_data (object): Available filter options for the dataset spans (for building filter UIs)
-     * - Each span includes:
-     *   - Basic span metadata (id, timestamp, tokens, cost, latency, etc.)
-     *   - Model information
-     *   - Prompt and completion text (if available)
-     *   - dataset_id: The dataset this span belongs to
-     *   - annotation_status: Status of human annotation (pending, completed, etc.)
-     *   - annotation_completed_by: User who completed the annotation
-     *   - scores: Array of evaluation scores for this span
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset not found or not in your organization
-     *
-     * Notes:
-     *
-     * - Spans are returned with enriched data including annotation status and evaluation scores
-     * - The endpoint supports the same filter structure as other span listing endpoints
-     * - Results are paginated automatically
      *
      * @param {Respan.DatasetsListSpansRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -771,97 +440,7 @@ export class DatasetsClient {
     }
 
     /**
-     * ## Authentication
-     *
      * - API key: `Authorization: Bearer `
-     *
-     * <Note>
-     * For complete filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-     * </Note>
-     *
-     * Request body:
-     *
-     * ```json
-     * {
-     *   "filters": {
-     *     "model": "gpt-4",
-     *     "metadata.user_id": "user123",
-     *     "created_at": {
-     *       "gte": "2024-01-01T00:00:00Z",
-     *       "lte": "2024-01-31T23:59:59Z"
-     *     }
-     *   },
-     *   "page": 1,
-     *   "page_size": 50
-     * }
-     * ```
-     *
-     * Request example:
-     *
-     * ```bash
-     * curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/logs/list/" \
-     *   -H "Authorization: Bearer " \
-     *   -H "Content-Type: application/json" \
-     *   -d '{
-     *     "filters": {
-     *       "model": "gpt-4",
-     *       "metadata.user_id": "user123",
-     *       "created_at": {
-     *         "gte": "2024-01-01T00:00:00Z",
-     *         "lte": "2024-01-31T23:59:59Z"
-     *       }
-     *     },
-     *     "page": 1,
-     *     "page_size": 50
-     *   }'
-     * ```
-     *
-     * Response (200 OK):
-     *
-     * The response uses the same paginated shape as the GET endpoint: `count`, `next`, `previous`, `results`, and `filters_data`.
-     *
-     * ```json
-     * {
-     *   "count": 1,
-     *   "next": null,
-     *   "previous": null,
-     *   "results": [
-     *     {
-     *       "unique_id": "log_12345",
-     *       "dataset_id": "dataset_67890",
-     *       "input": "...",
-     *       "output": "...",
-     *       "metadata": { "user_id": "user123", "session_id": "session456" },
-     *       "model": "gpt-4",
-     *       "timestamp": "2024-01-15T10:30:00Z",
-     *       "annotation_status": "pending",
-     *       "scores": []
-     *     }
-     *   ],
-     *   "filters_data": {
-     *     "model": {...},
-     *     "status_code": {...}
-     *   }
-     * }
-     * ```
-     *
-     * Response Fields:
-     *
-     * - `count` (integer): Total number of spans matching the filters
-     * - `next` (string|null): URL for the next page of results
-     * - `previous` (string|null): URL for the previous page of results
-     * - `results` (array): Array of span objects matching the filters
-     * - `filters_data` (object): Available filter options for building filter UIs
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset not found or not in your organization
-     *
-     * Notes:
-     *
-     * - Supports complex filtering with nested metadata fields
-     * - Date filters support `gte` (greater than or equal) and `lte` (less than or equal)
      *
      * @param {Respan.DatasetsListSpansWithFiltersRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -944,182 +523,6 @@ export class DatasetsClient {
     /**
      * Create an individual dataset log from unified format data. Datasets record end-to-end input/output of workflows, so both input and output can be arbitrary JSON structures.
      *
-     * ## Authentication
-     *
-     * - API key: `Authorization: Bearer `
-     *
-     * ## Parameters
-     *
-     *
-     * - `input` *any* **required**: The input data - can be any JSON structure (objects, arrays, strings, etc.)
-     *
-     *
-     * - `output` *any* **required**: The output data - can be any JSON structure (objects, arrays, strings, etc.)
-     *
-     *
-     * - `metadata` *object*: Additional metadata fields (model, log_type, custom_identifier, etc.)
-     *
-     *
-     * - `metrics` *object*: Metric fields (prompt_tokens, completion_tokens, cost, latency, etc.)
-     *
-     *
-     * Note: Fields can be provided either at top-level or within metadata/metrics objects. This endpoint supports any workflow type - customer support, data processing, API transformations, calculations, etc.
-     *
-     * ## Request Example
-     *
-     *
-     * ```json Request
-     * {
-     *   "input": {
-     *     "customer_id": "cust_12345",
-     *     "query_type": "billing",
-     *     "message": "I need help with my subscription",
-     *     "priority": "high",
-     *     "user_context": {
-     *       "plan": "premium",
-     *       "account_age_days": 365
-     *     }
-     *   },
-     *   "output": {
-     *     "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-     *     "agent_id": "agent_789",
-     *     "resolution_time_seconds": 120,
-     *     "actions_taken": ["account_lookup", "plan_verification"],
-     *     "satisfaction_score": 4.5,
-     *     "follow_up_required": true
-     *   },
-     *   "metadata": {
-     *     "model": "gpt-4",
-     *     "log_type": "chat",
-     *     "session_id": "sess_abc123",
-     *     "custom_identifier": "support-interaction-v2"
-     *   },
-     *   "metrics": {
-     *     "prompt_tokens": 25,
-     *     "completion_tokens": 18,
-     *     "total_tokens": 43,
-     *     "cost": 0.002,
-     *     "latency": 1.8
-     *   }
-     * }
-     * ```
-     *
-     *
-     * ## Examples
-     *
-     *
-     * ```python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/datasets/{dataset_id}/logs/"
-     * headers = {
-     *     "Authorization": "Bearer YOUR_API_KEY",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * data = {
-     *     "input": {
-     *         "customer_id": "cust_12345",
-     *         "query_type": "billing",
-     *         "message": "I need help with my subscription",
-     *         "priority": "high",
-     *         "user_context": {
-     *             "plan": "premium",
-     *             "account_age_days": 365
-     *         }
-     *     },
-     *     "output": {
-     *         "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-     *         "agent_id": "agent_789",
-     *         "resolution_time_seconds": 120,
-     *         "actions_taken": ["account_lookup", "plan_verification"],
-     *         "satisfaction_score": 4.5,
-     *         "follow_up_required": True
-     *     },
-     *     "metadata": {
-     *         "model": "gpt-4",
-     *         "log_type": "chat",
-     *         "session_id": "sess_abc123",
-     *         "custom_identifier": "support-interaction-v2"
-     *     },
-     *     "metrics": {
-     *         "prompt_tokens": 25,
-     *         "completion_tokens": 18,
-     *         "total_tokens": 43,
-     *         "cost": 0.002,
-     *         "latency": 1.8
-     *     }
-     * }
-     *
-     * response = requests.post(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```bash cURL
-     * curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/logs/" \
-     *   -H "Authorization: Bearer YOUR_API_KEY" \
-     *   -H "Content-Type: application/json" \
-     *   -d '{
-     *     "input": {
-     *       "customer_id": "cust_12345",
-     *       "query_type": "billing",
-     *       "message": "I need help with my subscription"
-     *     },
-     *     "output": {
-     *       "response": "I'\''d be happy to help with your subscription.",
-     *       "agent_id": "agent_789",
-     *       "satisfaction_score": 4.5
-     *     },
-     *     "metadata": {
-     *       "model": "gpt-4",
-     *       "log_type": "chat"
-     *     },
-     *     "metrics": {
-     *       "prompt_tokens": 25,
-     *       "completion_tokens": 18,
-     *       "cost": 0.002,
-     *       "latency": 1.8
-     *     }
-     *   }'
-     * ```
-     *
-     *
-     * ## Response
-     *
-     *
-     * ```json 201 Created
-     * {
-     *   "message": "Dataset log request completed synchronously (debug mode)!",
-     *   "log_data": {
-     *     "unique_id": "2844b4f401854250aec6ee1ffd8f38be",
-     *     "input": "{\"customer_id\": \"cust_12345\", \"query_type\": \"billing\", \"message\": \"I need help with my subscription\"}",
-     *     "output": {
-     *       "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-     *       "agent_id": "agent_789",
-     *       "resolution_time_seconds": 120,
-     *       "satisfaction_score": 4.5
-     *     },
-     *     "model": "gpt-4",
-     *     "log_type": "chat",
-     *     "prompt_tokens": 25,
-     *     "completion_tokens": 18,
-     *     "cost": 0.002,
-     *     "latency": 1.8,
-     *     "dataset_id": "6828c7e1-51fa-4b05-89be-382567fc2703",
-     *     "status": "success",
-     *     "session_id": "sess_abc123",
-     *     "custom_identifier": "support-interaction-v2"
-     *   }
-     * }
-     * ```
-     *
-     *
-     * ## Errors
-     *
-     * - 400 Bad Request — Invalid unified format data
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset not found or not in your organization
-     *
      * @param {Respan.CreateDatasetSpanRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -1197,70 +600,6 @@ export class DatasetsClient {
     /**
      * This endpoint retrieves the complete object for a single log within a dataset, including all prompt/completion text and metadata.
      *
-     * ## Authentication
-     *
-     * - JWT: `Authorization: Bearer `
-     *
-     * Request example:
-     *
-     * ```bash
-     * GET /api/datasets/{dataset_id}/logs/{log_id}/
-     * ```
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * {
-     *   "id": "888d342383e844e185e9cd80b63e4eb1",
-     *   "organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-     *   "organization_key_id": "h5vo0ju3.sha512$$...",
-     *   "environment": "prod",
-     *   "timestamp": "2025-10-06T02:17:58.639822Z",
-     *   "start_time": "2025-10-06T02:17:58.639822Z",
-     *   "prompt_id": "",
-     *   "prompt_name": "",
-     *   "trace_unique_id": "",
-     *   "customer_identifier": "test_customer_identifier",
-     *   "thread_identifier": "thread_id_num_1",
-     *   "custom_identifier": "",
-     *   "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-     *   "log_type": "text",
-     *   "prompt_tokens": 415,
-     *   "completion_tokens": 12,
-     *   "total_request_tokens": 427,
-     *   "cost": 0.0002285,
-     *   "model": "gpt-3.5-turbo",
-     *   "latency": 0.451,
-     *   "tokens_per_second": 26.60753880266075,
-     *   "time_to_first_token": 0.29,
-     *   "routing_time": 0.0,
-     *   "status_code": 200,
-     *   "status": "success",
-     *   "blurred": false,
-     *   "metadata": {
-     *     "call_id": "thread_id_num_1",
-     *     "agent_id": "agent_5b91562cab41dd0038499773c6",
-     *     "provider": "azure_openai",
-     *     "use_case": "response"
-     *   },
-     *   "system": "## Identity\nYou are Jordan, a helpful dispatcher...",
-     *   "prompt": "Full prompt text here...",
-     *   "completion": "Full completion text here...",
-     *   "messages": [...],
-     *   "dataset_id": "6dee217e-18c6-468e-ab6d-7b97e2115752"
-     * }
-     * ```
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Log not found in the dataset or dataset not found
-     *
-     * Notes:
-     *
-     * - This endpoint returns the complete log object, including full prompt and completion text
-     * - The endpoint uses JWT authentication (not API key)
-     *
      * @param {Respan.DatasetsRetrieveSpanRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -1332,100 +671,7 @@ export class DatasetsClient {
     }
 
     /**
-     * ## Authentication
-     *
      * - API key: `Authorization: Bearer `
-     *
-     * Request body:
-     *
-     * ```json
-     * {
-     *   "messages": [
-     *     {
-     *       "role": "user",
-     *       "content": "What is the capital of France?"
-     *     },
-     *     {
-     *       "role": "assistant",
-     *       "content": "The capital of France is Paris."
-     *     }
-     *   ],
-     *   "model": "gpt-4",
-     *   "parameters": {
-     *     "temperature": 0.7,
-     *     "max_tokens": 150
-     *   },
-     *   "metadata": {
-     *     "user_id": "user123",
-     *     "session_id": "session456"
-     *   }
-     * }
-     * ```
-     *
-     * Request example:
-     *
-     * ```bash
-     * curl -X PUT "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \
-     *   -H "Authorization: Bearer " \
-     *   -H "Content-Type: application/json" \
-     *   -d '{
-     *     "messages": [
-     *       {
-     *         "role": "user",
-     *         "content": "What is the capital of France?"
-     *       },
-     *       {
-     *         "role": "assistant",
-     *         "content": "The capital of France is Paris."
-     *       }
-     *     ],
-     *     "model": "gpt-4",
-     *     "parameters": {
-     *       "temperature": 0.7,
-     *       "max_tokens": 150
-     *     },
-     *     "metadata": {
-     *       "user_id": "user123",
-     *       "session_id": "session456"
-     *     }
-     *   }'
-     * ```
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * {
-     *   "id": "log_12345",
-     *   "dataset_id": "dataset_67890",
-     *   "messages": [
-     *     {
-     *       "role": "user",
-     *       "content": "What is the capital of France?"
-     *     },
-     *     {
-     *       "role": "assistant",
-     *       "content": "The capital of France is Paris."
-     *     }
-     *   ],
-     *   "model": "gpt-4",
-     *   "parameters": {
-     *     "temperature": 0.7,
-     *     "max_tokens": 150
-     *   },
-     *   "metadata": {
-     *     "user_id": "user123",
-     *     "session_id": "session456"
-     *   },
-     *   "created_at": "2024-01-15T10:30:00Z",
-     *   "updated_at": "2024-01-15T11:45:00Z"
-     * }
-     * ```
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset or log not found
-     * - 400 Bad Request — Invalid request body
      *
      * @param {Respan.UpdateSpanRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -1504,23 +750,7 @@ export class DatasetsClient {
     }
 
     /**
-     * ## Authentication
-     *
      * - API key: `Authorization: Bearer `
-     *
-     * Request example:
-     *
-     * ```bash
-     * curl -X DELETE "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \
-     *   -H "Authorization: Bearer "
-     * ```
-     *
-     * Response (204 No Content)
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset or log not found
      *
      * @param {Respan.DeleteSpanRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -1593,71 +823,7 @@ export class DatasetsClient {
     }
 
     /**
-     * ## Authentication
-     *
      * - API key: `Authorization: Bearer `
-     *
-     * Request body:
-     *
-     * ```json
-     * {
-     *   "metadata": {
-     *     "user_id": "user456",
-     *     "rating": 5
-     *   }
-     * }
-     * ```
-     *
-     * Request example:
-     *
-     * ```bash
-     * curl -X PATCH "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \
-     *   -H "Authorization: Bearer " \
-     *   -H "Content-Type: application/json" \
-     *   -d '{
-     *     "metadata": {
-     *       "user_id": "user456",
-     *       "rating": 5
-     *     }
-     *   }'
-     * ```
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * {
-     *   "id": "log_12345",
-     *   "dataset_id": "dataset_67890",
-     *   "messages": [
-     *     {
-     *       "role": "user",
-     *       "content": "What is the capital of France?"
-     *     },
-     *     {
-     *       "role": "assistant",
-     *       "content": "The capital of France is Paris."
-     *     }
-     *   ],
-     *   "model": "gpt-4",
-     *   "parameters": {
-     *     "temperature": 0.7,
-     *     "max_tokens": 150
-     *   },
-     *   "metadata": {
-     *     "user_id": "user456",
-     *     "session_id": "session456",
-     *     "rating": 5
-     *   },
-     *   "created_at": "2024-01-15T10:30:00Z",
-     *   "updated_at": "2024-01-15T11:45:00Z"
-     * }
-     * ```
-     *
-     * Errors:
-     *
-     * - 401 Unauthorized — Missing/invalid authentication
-     * - 404 Not Found — Dataset or log not found
-     * - 400 Bad Request — Invalid request body
      *
      * @param {Respan.UpdateSpanPartialRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -1736,39 +902,7 @@ export class DatasetsClient {
     }
 
     /**
-     * ## Authentication
-     *
      * - API key: `Authorization: Bearer `
-     *
-     * Request body:
-     *
-     * - is_deleting_all_logs (boolean, required if no filters; default false)
-     * - filters (object, required unless `is_deleting_all_logs` is true)
-     *
-     * Request (filters) example:
-     *
-     * ```json
-     * {
-     *   "filters": { "status_code": { "operator": "eq", "value": 500 } }
-     * }
-     * ```
-     *
-     * Request (delete all) example:
-     *
-     * ```json
-     * { "is_deleting_all_logs": true }
-     * ```
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * { "message": "Logs are being removed from dataset in the background" }
-     * ```
-     *
-     * Errors:
-     *
-     * - 400 Bad Request — neither `is_deleting_all_logs` nor `filters` provided
-     * - 404 Not Found — dataset not found or not in your organization
      *
      * @param {Respan.DeleteSpansRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -1841,41 +975,6 @@ export class DatasetsClient {
 
     /**
      * Add existing spans from your span history to a dataset based on filter criteria.
-     *
-     * **Note:** This endpoint also supports the legacy endpoint `POST /evaluations/datasets/{dataset_id}/logs/` for backward compatibility.
-     *
-     * ## Authentication
-     *
-     * - API key: `Authorization: Bearer `
-     *
-     * Request body:
-     *
-     * - start_time (string, required, ISO 8601)
-     * - end_time (string, required, ISO 8601)
-     * - filters (object, optional; key name is `filters`)
-     * - sampling_percentage (integer, optional, default 100)
-     *
-     * Request example:
-     *
-     * ```json
-     * {
-     *   "start_time": "2025-07-01T00:00:00Z",
-     *   "end_time": "2025-07-31T23:59:59Z",
-     *   "filters": { "status_code": { "operator": "eq", "value": 200 } },
-     *   "sampling_percentage": 40
-     * }
-     * ```
-     *
-     * Response (200 OK):
-     *
-     * ```json
-     * { "message": "Logs are being added to dataset in the background" }
-     * ```
-     *
-     * Errors:
-     *
-     * - 400 Bad Request — invalid/missing `start_time`/`end_time`, or exceeds plan limit
-     * - 404 Not Found — dataset not found or not in your organization
      *
      * @param {Respan.AddSpansToDatasetRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -1955,69 +1054,6 @@ export class DatasetsClient {
     /**
      * Run evaluators on all spans in a dataset to generate evaluation reports.
      *
-     * ## Authentication
-     *
-     * - API key: `Authorization: Bearer `
-     *
-     * ## Path Parameters
-     *
-     *
-     * - `dataset_id` *string* **required**: The ID of the dataset to run evaluations on.
-     *
-     *
-     * ## Request Body
-     *
-     *
-     * ```json Request
-     * {
-     *   "evaluator_slugs": ["char_count_eval", "quality_eval"]
-     * }
-     * ```
-     *
-     *
-     * ## Examples
-     *
-     *
-     * ```python Python
-     *
-     *
-     * dataset_id = "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a"
-     * url = f"https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/create"
-     * headers = {
-     *     "Authorization": "Bearer YOUR_API_KEY",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * data = {
-     *     "evaluator_slugs": ["char_count_eval", "quality_eval"]
-     * }
-     *
-     * response = requests.post(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```bash cURL
-     * curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/create" \
-     *   -H "Authorization: Bearer YOUR_API_KEY" \
-     *   -H "Content-Type: application/json" \
-     *   -d '{
-     *     "evaluator_slugs": ["char_count_eval", "quality_eval"]
-     *   }'
-     * ```
-     *
-     *
-     * ## Response
-     *
-     *
-     * ```json 200 OK
-     * {
-     *   "id": "report_id_123",
-     *   "dataset_id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-     *   "status": "running",
-     *   "evaluator_slugs": ["char_count_eval", "quality_eval"]
-     * }
-     * ```
-     *
      * @param {Respan.RunEvalOnDatasetRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -2095,56 +1131,6 @@ export class DatasetsClient {
 
     /**
      * List all evaluation reports (eval runs) for a specific dataset.
-     *
-     * ## Authentication
-     *
-     * - API key: `Authorization: Bearer `
-     *
-     * ## Path Parameters
-     *
-     *
-     * - `dataset_id` *string* **required**: The ID of the dataset to list evaluation reports for.
-     *
-     *
-     * ## Examples
-     *
-     *
-     * ```python Python
-     *
-     *
-     * dataset_id = "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a"
-     * url = f"https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/list/"
-     * headers = {
-     *     "Authorization": "Bearer YOUR_API_KEY"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     * ```bash cURL
-     * curl -X GET "https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/list/" \
-     *   -H "Authorization: Bearer YOUR_API_KEY"
-     * ```
-     *
-     *
-     * ## Response
-     *
-     *
-     * ```json 200 OK
-     * {
-     *   "count": 2,
-     *   "results": [
-     *     {
-     *       "id": "report_id_123",
-     *       "dataset_id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-     *       "status": "completed",
-     *       "evaluator_slugs": ["char_count_eval"],
-     *       "created_at": "2025-07-26T00:00:00Z"
-     *     }
-     *   ]
-     * }
-     * ```
      *
      * @param {Respan.ListEvalRunsRequest} request
      * @param {DatasetsClient.RequestOptions} requestOptions - Request-specific configuration.

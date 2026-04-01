@@ -21,77 +21,12 @@ export declare namespace PromptsClient {
 export class PromptsClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<PromptsClient.Options>;
 
-    constructor(options: PromptsClient.Options) {
+    constructor(options: PromptsClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
     /**
      * This endpoint allows you to get a list of prompts that you have created.
-     *
-     * ## Get prompt list
-     *
-     * Send a GET request to the `/prompts/` endpoint to get a list of prompts that you have created.
-     *
-     *
-     * ```python example.py
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     * ```typescript example.ts
-     * fetch('https://api.respan.ai/api/prompts/',
-     * {
-     *   method: 'GET',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     }
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
-     *
-     *
-     * ## Get a single prompt
-     *
-     * You can get a single prompt by sending a GET request to the `/prompts/{prompt_id}/` endpoint.
-     *
-     *
-     * ```python example.py
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     * ```typescript example.ts
-     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/',
-     * {
-     *   method: 'GET',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     }
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
      *
      * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -153,51 +88,6 @@ export class PromptsClient {
 
     /**
      * You can create a prompt by sending a POST request to the prompts endpoint. The request should include the name of the prompt and an optional description.
-     *
-     * After you created a prompt, you can create versions of the prompt by sending a POST request to the[ prompt versions endpoint](/api-reference/develop/prompts/prompt-versions/create-prompt-version).
-     *
-     *
-     * - `name` *string* **required**: The name of the prompt.
-     *
-     *
-     * - `description` *string*: Description of the prompt
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * data = {
-     *     "name": "Your Prompt Name",
-     *     "description": "Your Prompt Description"
-     * }
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.post(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```TypeScript TypeScript
-     * // Define the function with TypeScript
-     *
-     * fetch('https://api.respan.ai/api/prompts/', {
-     *   method: 'POST',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     },
-     *     body: JSON.stringify({
-     *         name: "Your Prompt Name",
-     *         description: "Your Prompt Description"
-     *     })
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
      *
      * @param {Respan.CreatePromptRequest} request
      * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -266,37 +156,77 @@ export class PromptsClient {
     }
 
     /**
+     * Retrieves a specific prompt by ID, including its current version, live version, and tags.
+     *
+     * @param {Respan.RetrievePromptRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     * @throws {@link Respan.NotFoundError}
+     *
+     * @example
+     *     await client.prompts.retrievePrompt({
+     *         prompt_id: "prompt_id"
+     *     })
+     */
+    public retrievePrompt(
+        request: Respan.RetrievePromptRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__retrievePrompt(request, requestOptions));
+    }
+
+    private async __retrievePrompt(
+        request: Respan.RetrievePromptRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { prompt_id: promptId } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/prompts/${core.url.encodePathParam(promptId)}/`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                case 404:
+                    throw new Respan.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/api/prompts/{prompt_id}/");
+    }
+
+    /**
      * You can delete a prompt by sending a DELETE request to the prompt endpoint.
-     *
-     * ## Example
-     *
-     *
-     * ```python example.py
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.delete(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     * ```typescript example.ts
-     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/',
-     * {
-     *   method: 'DELETE',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     }
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
      *
      * @param {Respan.DeletePromptRequest} request
      * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -364,49 +294,6 @@ export class PromptsClient {
 
     /**
      * You can update a prompt by sending a PATCH request to the prompt endpoint. The request should include the name of the prompt and an optional description.
-     *
-     *
-     * - `name` *string*: The name of the prompt.
-     *
-     *
-     * - `description` *string*: Description of the prompt
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * data = {
-     *     "name": "Your Prompt Name",
-     *     "description": "Your Prompt Description"
-     * }
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.patch(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```TypeScript TypeScript
-     * // Define the function with TypeScript
-     *
-     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
-     *   method: 'PATCH',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     },
-     *     body: JSON.stringify({
-     *         name: "Your Prompt Name",
-     *         description: "Your Prompt Description"
-     *     })
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
      *
      * @param {Respan.UpdatePromptRequest} request
      * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -481,69 +368,6 @@ export class PromptsClient {
     /**
      * This endpoint allows you to get a list of versions of a prompt.
      *
-     * ## Get prompt versions
-     *
-     *
-     * ```python example.py
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     * ```typescript example.ts
-     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/',
-     * {
-     *   method: 'GET',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     }
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
-     *
-     *
-     * ## Get a single prompt version
-     *
-     * You can get a single prompt version by sending a GET request to the `api/prompts/{prompt_id}/versions/{version}/` endpoint.
-     *
-     *
-     * ```python example.py
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     * ```typescript example.ts
-     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/',
-     * {
-     *   method: 'GET',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     }
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
-     *
      * @param {Respan.RetrieveVersionsRequest} request
      * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -614,201 +438,7 @@ export class PromptsClient {
     }
 
     /**
-     * You can create a prompt version by sending a POST request to the prompt versions endpoint. The request should include the list of messages for the prompt version, the model you want to use, and other optional parameters. After you created a prompt version, you can deploy it as the live version by setting the `deploy` parameter to `true`.
-     *
-     * Get the `prompt_id` from the [prompts endpoint](/api-reference/develop/prompts/create-prompt).
-     *
-     *
-     * - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     * "messages": [
-     *     {"role": "system", "content": "You are a helpful {{role}}."}, // role could be assistant, teacher, etc.
-     *     {"role": "user", "content": "Hello, how are you?"}
-     *   ],
-     * }
-     * ```
-     *
-     *
-     * - `model` *string* **required**: Speciy the model you want to use in this version.
-     *
-     *
-     * - `description` *string*: Description of the prompt version
-     *
-     *
-     * - `stream` *boolean*: Whether the prompt version should be streamed or not. Default is `false`.
-     *
-     *
-     * - `temperature` *float*: The temperature of the model.
-     *
-     *
-     * - `max_tokens` *integer*: The maximum number of tokens to generate.
-     *
-     *
-     * - `top_p` *float*: The nucleus sampling probability.
-     *
-     *
-     * - `frequency_penalty` *float*: Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim
-     *
-     *
-     * - `presence_penalty` *float*: Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model's likelihood of talking about new topics
-     *
-     *
-     * - `variables` *object*: The list of variables for the prompt version. You can use these variables in the messages.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     *   "variables": {
-     *     "role": ["assistant", "teacher", "student"]
-     *   }
-     * }
-     * ```
-     *
-     *
-     * - `fallback_models` *array*: The list of fallback models for the prompt version. Check out [fallback models](/documentation/features/gateway/advanced-configuration#fallback-models) for more information.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     *   "fallback_models": ["gpt-4o", "gpt-4o-mini"]
-     * }
-     * ```
-     *
-     *
-     * - `tools` *array*: The list of tools to use for the prompt version. Check out [function calling](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     * "tools": [
-     *     {
-     *       "type": "function",
-     *       "function": {
-     *         "name": "get_weather",
-     *         "description": "Get the current weather in a given location",
-     *         "parameters": {
-     *           "type": "object",
-     *           "properties": {
-     *             "location": {
-     *               "type": "string",
-     *               "description": "The city and state, e.g. San Francisco, CA"
-     *             }
-     *           },
-     *           "required": ["location"]
-     *         }
-     *       }
-     *     }
-     *   ],
-     * }
-     * ```
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * data = {
-     * "description": "A description of the prompt version",
-     *   "messages": [
-     *     {"role": "system", "content": "You are a helpful {{role}}."},
-     *     {"role": "user", "content": "Hello, how are you?"}
-     *   ],
-     *   "model": "gpt-3.5-turbo",
-     *   "stream": False,
-     *   "temperature": 0.7,
-     *   "max_tokens": 256,
-     *   "top_p": 1.0,
-     *   "frequency_penalty": 0.0,
-     *   "presence_penalty": 0.0,
-     *   "variables": {},
-     *   "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-     *   "tools": [
-     *     {
-     *       "type": "function",
-     *       "function": {
-     *         "name": "get_weather",
-     *         "description": "Get the current weather in a given location",
-     *         "parameters": {
-     *           "type": "object",
-     *           "properties": {
-     *             "location": {
-     *               "type": "string",
-     *               "description": "The city and state, e.g. San Francisco, CA"
-     *             }
-     *           },
-     *           "required": ["location"]
-     *         }
-     *       }
-     *     }
-     *   ],
-     *   "deploy": True
-     * }
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.post(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```TypeScript TypeScript
-     * // Define the function with TypeScript
-     *
-     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/', {
-     *   method: 'POST',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     },
-     *     body: JSON.stringify({
-     *         description: "A description of the prompt version",
-     *         messages: [
-     *             {"role": "system", "content": "You are a helpful {{role}}."},
-     *             {"role": "user", "content": "Hello, how are you?"}
-     *         ],
-     *         model: "gpt-3.5-turbo",
-     *         stream: false,
-     *         temperature: 0.7,
-     *         max_tokens: 256,
-     *         top_p: 1.0,
-     *         frequency_penalty: 0.0,
-     *         presence_penalty: 0.0,
-     *         variables: {},
-     *         fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-     *         tools: [
-     *             {
-     *                 "type": "function",
-     *                 "function": {
-     *                     "name": "get_weather",
-     *                     "description": "Get the current weather in a given location",
-     *                     "parameters": {
-     *                         "type": "object",
-     *                         "properties": {
-     *                             "location": {
-     *                                 "type": "string",
-     *                                 "description": "The city and state, e.g. San Francisco, CA"
-     *                             }
-     *                         },
-     *                         "required": ["location"]
-     *                     }
-     *                 }
-     *             }
-     *         ],
-     *         deploy: true
-     *     })
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
+     * You can create a prompt version by sending a POST request to the prompt versions endpoint. The request should include the list of messages for the prompt version, the model you want to use, and other optional parameters. After you created a prompt version, you can deploy it as the live version by...
      *
      * @param {Respan.CreateVersionRequest} request
      * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -885,37 +515,83 @@ export class PromptsClient {
     }
 
     /**
+     * Retrieves a specific version of a prompt by version number.
+     *
+     * @param {Respan.RetrievePromptVersionRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     * @throws {@link Respan.NotFoundError}
+     *
+     * @example
+     *     await client.prompts.retrievePromptVersion({
+     *         prompt_id: "prompt_id",
+     *         version: "version"
+     *     })
+     */
+    public retrievePromptVersion(
+        request: Respan.RetrievePromptVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__retrievePromptVersion(request, requestOptions));
+    }
+
+    private async __retrievePromptVersion(
+        request: Respan.RetrievePromptVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { prompt_id: promptId, version } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/prompts/${core.url.encodePathParam(promptId)}/versions/${core.url.encodePathParam(version)}/`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                case 404:
+                    throw new Respan.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "GET",
+            "/api/prompts/{prompt_id}/versions/{version}/",
+        );
+    }
+
+    /**
      * You can delete a prompt version by sending a DELETE request to the prompt version endpoint.
-     *
-     * ## Example
-     *
-     *
-     * ```python example.py
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.delete(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     * ```typescript example.ts
-     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/',
-     * {
-     *   method: 'DELETE',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     }
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
      *
      * @param {Respan.DeleteVersionRequest} request
      * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -988,184 +664,7 @@ export class PromptsClient {
     }
 
     /**
-     * You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, load balance models, tools, and whether to deploy this version as the live version.
-     *
-     *
-     * - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     * "messages": [
-     *     {"role": "system", "content": "You are a helpful {{role}}."}, // role could be assistant, teacher, etc.
-     *     {"role": "user", "content": "Hello, how are you?"}
-     *   ],
-     * }
-     * ```
-     *
-     *
-     * - `model` *string* **required**: Speciy the model you want to use in this version.
-     *
-     *
-     * - `description` *string*: Description of the prompt version
-     *
-     *
-     * - `stream` *boolean*: Whether the prompt version should be streamed or not. Default is `false`.
-     *
-     *
-     * - `temperature` *float*: The temperature of the model.
-     *
-     *
-     * - `max_tokens` *integer*: The maximum number of tokens to generate.
-     *
-     *
-     * - `top_p` *float*: The nucleus sampling probability.
-     *
-     *
-     * - `frequency_penalty` *float*: Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim
-     *
-     *
-     * - `presence_penalty` *float*: Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model’s likelihood of talking about new topics
-     *
-     *
-     * - `variables` *object*: The list of variables for the prompt version. You can use these variables in the messages.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     *   "variables": {
-     *     "role": ["assistant", "teacher", "student"]
-     *   }
-     * }
-     * ```
-     *
-     *
-     * - `fallback_models` *array*: The list of fallback models for the prompt version. Check out [fallback models](/documentation/features/gateway/advanced-configuration#fallback-models) for more information.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     *   "fallback_models": ["gpt-4o", "gpt-4o-mini"]
-     * }
-     * ```
-     *
-     *
-     * - `load_balance_models` *array*: The list of models to load balance the prompt version. Check out [load balancing](/documentation/features/gateway/advanced-configuration#load-balancing) for more information.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     * "load_balance_models": [
-     *     {"model": "gpt-4o", "weight": 0.7},
-     *     {"model": "gpt-4o-mini", "weight": 0.3}
-     *   ],
-     * }
-     * ```
-     *
-     *
-     * - `tools` *array*: The list of tools to use for the prompt version. Check out [tools](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
-     *
-     * **Example**
-     *
-     * ```json
-     * {
-     * "tools": [
-     *     {
-     *       "type": "function",
-     *       "function": {
-     *         "name": "get_weather",
-     *         "description": "Get the current weather in a given location",
-     *         "parameters": {
-     *           "type": "object",
-     *           "properties": {
-     *             "location": {
-     *               "type": "string",
-     *               "description": "The city and state, e.g. San Francisco, CA"
-     *             }
-     *           },
-     *           "required": ["location"]
-     *         }
-     *       }
-     *     }
-     *   ],
-     * }
-     * ```
-     *
-     *
-     * - `deploy` *boolean*: Whether to deploy this version as the live version. Default is `false`. A newer version must exist to deploy a previous version. For example, to deploy v2, v3 must already exist.
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-     * api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-     * data = {
-     * "description": "A description of the prompt version",
-     *   "messages": [
-     *     {"role": "system", "content": "You are a helpful {{role}}."},
-     *     {"role": "user", "content": "Hello, how are you?"}
-     *   ],
-     *   "model": "gpt-3.5-turbo",
-     *   "stream": false,
-     *   "temperature": 0.7,
-     *   "max_tokens": 256,
-     *   "top_p": 1.0,
-     *   "frequency_penalty": 0.0,
-     *   "presence_penalty": 0.0,
-     *   "variables": {},
-     *   "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-     *   "load_balance_models": [
-     *     {"model": "gpt-3.5-turbo", "weight": 0.7},
-     *     {"model": "gpt-4", "weight": 0.3}
-     *   ],
-     * }
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.patch(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```TypeScript TypeScript
-     * // Define the function with TypeScript
-     *
-     * fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
-     *   method: 'PATCH',
-     *   headers: {
-     *     'Content-Type': 'application/json',
-     *     'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-     *     },
-     *     body: JSON.stringify({
-     *         description: "A description of the prompt version",
-     *         messages: [
-     *             {role: "system", content: "You are a helpful {{role}}."},
-     *             {role: "user", content: "Hello, how are you?"}
-     *         ],
-     *         model: "gpt-3.5-turbo",
-     *         stream: false,
-     *         temperature: 0.7,
-     *         max_tokens: 256,
-     *         top_p: 1.0,
-     *         frequency_penalty: 0.0,
-     *         presence_penalty: 0.0,
-     *         variables: {},
-     *         fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-     *         load_balance_models: [
-     *             {model: "gpt-3.5-turbo", weight: 0.7},
-     *             {model: "gpt-4", weight: 0.3}
-     *         ],
-     *     })
-     * })
-     * .then(response => response.json())
-     * .then(data => console.log(data));
-     * ```
+     * You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, tools, and whether to deploy this version as the live version.
      *
      * @param {Respan.UpdatePromptVersionRequest} request
      * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -1240,6 +739,367 @@ export class PromptsClient {
             _response.rawResponse,
             "PATCH",
             "/api/prompts/{prompt_id}/versions/{version}/",
+        );
+    }
+
+    /**
+     * Lists prompts with advanced filtering and pagination.
+     *
+     * @param {Respan.ListPromptsRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.prompts.listPrompts()
+     */
+    public listPrompts(
+        request: Respan.ListPromptsRequest = {},
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Respan.ListPromptsResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__listPrompts(request, requestOptions));
+    }
+
+    private async __listPrompts(
+        request: Respan.ListPromptsRequest = {},
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Respan.ListPromptsResponse>> {
+        const { page, page_size: pageSize, sort_by: sortBy } = request;
+        const _queryParams: Record<string, unknown> = {
+            page,
+            page_size: pageSize,
+            sort_by: sortBy,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/prompts/list/",
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Respan.ListPromptsResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/api/prompts/list/");
+    }
+
+    /**
+     * Returns summary statistics for all prompts.
+     *
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.prompts.getPromptsSummary()
+     */
+    public getPromptsSummary(
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Respan.GetPromptsSummaryResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__getPromptsSummary(requestOptions));
+    }
+
+    private async __getPromptsSummary(
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Respan.GetPromptsSummaryResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/prompts/summary/",
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Respan.GetPromptsSummaryResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/api/prompts/summary/");
+    }
+
+    /**
+     * Returns summary statistics for prompts matching the given filters. When no filters are provided, returns the total count across all prompts.
+     *
+     * @param {Respan.GetPromptsSummaryWithFiltersRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.prompts.getPromptsSummaryWithFilters()
+     */
+    public getPromptsSummaryWithFilters(
+        request: Respan.GetPromptsSummaryWithFiltersRequest = {},
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Respan.GetPromptsSummaryWithFiltersResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__getPromptsSummaryWithFilters(request, requestOptions));
+    }
+
+    private async __getPromptsSummaryWithFilters(
+        request: Respan.GetPromptsSummaryWithFiltersRequest = {},
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Respan.GetPromptsSummaryWithFiltersResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                "api/prompts/summary/",
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: request,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return {
+                data: _response.body as Respan.GetPromptsSummaryWithFiltersResponse,
+                rawResponse: _response.rawResponse,
+            };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/api/prompts/summary/");
+    }
+
+    /**
+     * Atomically commits the current draft version. This creates a new readonly snapshot of the draft content and bumps the draft version number by 1.
+     *
+     * @param {Respan.CommitDraftVersionRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.BadRequestError}
+     * @throws {@link Respan.UnauthorizedError}
+     *
+     * @example
+     *     await client.prompts.commitDraftVersion({
+     *         prompt_id: "prompt_id"
+     *     })
+     */
+    public commitDraftVersion(
+        request: Respan.CommitDraftVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__commitDraftVersion(request, requestOptions));
+    }
+
+    private async __commitDraftVersion(
+        request: Respan.CommitDraftVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { prompt_id: promptId, ..._body } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/prompts/${core.url.encodePathParam(promptId)}/commits/`,
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 400:
+                    throw new Respan.BadRequestError(_response.error.body as unknown, _response.rawResponse);
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "POST",
+            "/api/prompts/{prompt_id}/commits/",
+        );
+    }
+
+    /**
+     * Sets a committed version as the live (deployed) version. The version must be committed (readonly) first. Deploying a new version automatically un-deploys the previous live version.
+     *
+     * @param {Respan.DeployCommittedVersionRequest} request
+     * @param {PromptsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link Respan.BadRequestError}
+     * @throws {@link Respan.UnauthorizedError}
+     * @throws {@link Respan.NotFoundError}
+     *
+     * @example
+     *     await client.prompts.deployCommittedVersion({
+     *         prompt_id: "prompt_id",
+     *         version: 1
+     *     })
+     */
+    public deployCommittedVersion(
+        request: Respan.DeployCommittedVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): core.HttpResponsePromise<Record<string, unknown>> {
+        return core.HttpResponsePromise.fromPromise(this.__deployCommittedVersion(request, requestOptions));
+    }
+
+    private async __deployCommittedVersion(
+        request: Respan.DeployCommittedVersionRequest,
+        requestOptions?: PromptsClient.RequestOptions,
+    ): Promise<core.WithRawResponse<Record<string, unknown>>> {
+        const { prompt_id: promptId, ..._body } = request;
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await (this._options.fetcher ?? core.fetcher)({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)) ??
+                    environments.RespanEnvironment.Default,
+                `api/prompts/${core.url.encodePathParam(promptId)}/deployments/`,
+            ),
+            method: "POST",
+            headers: _headers,
+            contentType: "application/json",
+            queryParameters: requestOptions?.queryParams,
+            requestType: "json",
+            body: _body,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as Record<string, unknown>, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 400:
+                    throw new Respan.BadRequestError(_response.error.body as unknown, _response.rawResponse);
+                case 401:
+                    throw new Respan.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                case 404:
+                    throw new Respan.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.RespanError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(
+            _response.error,
+            _response.rawResponse,
+            "POST",
+            "/api/prompts/{prompt_id}/deployments/",
         );
     }
 }

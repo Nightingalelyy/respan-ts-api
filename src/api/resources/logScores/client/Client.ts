@@ -21,73 +21,12 @@ export declare namespace LogScoresClient {
 export class LogScoresClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<LogScoresClient.Options>;
 
-    constructor(options: LogScoresClient.Options) {
+    constructor(options: LogScoresClient.Options = {}) {
         this._options = normalizeClientOptionsWithAuth(options);
     }
 
     /**
      * Retrieves all scores associated with a specific log.
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/logs/{log_id}/scores/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     *
-     * ```json 200 OK
-     * {
-     *   "count": 2,
-     *   "next": null,
-     *   "previous": null,
-     *   "results": [
-     *     {
-     *       "id": "eval_result_unique_id_1",
-     *       "created_at": "2024-01-15T10:30:00Z",
-     *       "type": "llm",
-     *       "environment": "test",
-     *       "numerical_value": 4.5,
-     *       "string_value": "Good quality",
-     *       "boolean_value": true,
-     *       "categorical_value": ["excellent"],
-     *       "is_passed": false,
-     *       "cost": 0.0,
-     *       "evaluator_id": null,
-     *       "evaluator_slug": "quality_evaluator",
-     *       "log_id": "log_unique_id",
-     *       "dataset_id": null
-     *     }
-     *   ]
-     * }
-     * ```
-     *
-     *
-     * ## Score Enrichment in Spans
-     *
-     * When you retrieve span details, scores are automatically included in the response under a `scores` field with enriched information including evaluator names and score values.
-     *
-     * ## Score Summary Aggregations
-     *
-     * Aggregated score summaries (average scores for numerical evaluators, true/false counts for boolean evaluators) are available in:
-     *
-     * - **Spans Summary**: [GET/POST /api/request-logs/summary/](/api-reference/observe/logs/get-spans-summary)
-     * - **Experiment Spans Summary**: GET/POST /evaluations/experiments/{experiment_id}/logs/summary/
-     * - **Dataset Spans Summary**: GET/POST /api/datasets/{dataset_id}/logs/summary/
-     *
-     * Score summaries show:
-     * - **Numerical/Percentage evaluators**: Average score (1-5 scale or 0-100%)
-     * - **Boolean evaluators**: True count and false count
-     *
-     * See the [Spans Summary endpoint](/api-reference/observe/logs/get-spans-summary) for complete details on the score summary format.
      *
      * @param {Respan.ListSpanScoresRequest} request
      * @param {LogScoresClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -155,79 +94,6 @@ export class LogScoresClient {
 
     /**
      * Creates a new evaluation score for a specific log. This ensures that only one score exists per evaluator per log.
-     *
-     *
-     * - `evaluator_id` *string*: UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
-     *
-     *
-     * - `evaluator_slug` *string*: Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
-     *
-     *
-     * - `numerical_value` *number*: Optional numerical score value.
-     *
-     *
-     * - `string_value` *string*: Optional string score value.
-     *
-     *
-     * - `boolean_value` *boolean*: Optional boolean score value.
-     *
-     *
-     * - `categorical_value` *array*: Optional categorical score value (array of strings). Use when evaluator's `score_value_type` is `categorical`.
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/logs/{log_id}/scores/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * data = {
-     *     "evaluator_slug": "my_custom_evaluator",
-     *     "numerical_value": 4.5,
-     *     "string_value": "Good response quality",
-     *     "boolean_value": True
-     * }
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.post(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```json Request
-     * {
-     *   "evaluator_slug": "my_custom_evaluator",
-     *   "numerical_value": 4.5,
-     *   "string_value": "Good response quality",
-     *   "boolean_value": true
-     * }
-     * ```
-     *
-     *
-     * ```json 201 Created
-     * {
-     *   "id": "eval_result_unique_id",
-     *   "created_at": "2024-01-15T10:30:00Z",
-     *   "type": "llm",
-     *   "environment": "test",
-     *   "numerical_value": 4.5,
-     *   "string_value": "Good response quality",
-     *   "boolean_value": true,
-     *   "is_passed": false,
-     *   "cost": 0.0,
-     *   "evaluator_id": null,
-     *   "evaluator_slug": "my_custom_evaluator",
-     *   "log_id": null,
-     *   "dataset_id": null
-     * }
-     * ```
-     *
-     * ```json 409 Conflict
-     * {
-     *   "error": "A score already exists for this evaluator in this log."
-     * }
-     * ```
      *
      * @param {Respan.LogScoresCreateSpanScoreRequest} request
      * @param {LogScoresClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -298,75 +164,6 @@ export class LogScoresClient {
 
     /**
      * Gets detailed information about a specific score for a log.
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/logs/{log_id}/scores/{score_id}/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.get(url, headers=headers)
-     * print(response.json())
-     * ```
-     *
-     *
-     * ```json 200 OK
-     * {
-     *   "id": "eval_result_unique_id",
-     *   "created_at": "2024-01-15T10:30:00Z",
-     *   "type": "llm",
-     *   "environment": "test",
-     *   "numerical_value": 4.5,
-     *   "string_value": "Good quality",
-     *   "boolean_value": true,
-     *   "categorical_value": ["excellent"],
-     *   "is_passed": false,
-     *   "cost": 0.0,
-     *   "evaluator_id": null,
-     *   "evaluator_slug": "quality_evaluator",
-     *   "log_id": "log_unique_id",
-     *   "dataset_id": null
-     * }
-     * ```
-     *
-     *
-     * ## Score Enrichment in Spans
-     *
-     * When you retrieve span details, scores are automatically included in the response under a `scores` field. This enriched format includes:
-     *
-     * - **evaluator_name**: Human-readable name of the evaluator
-     * - **evaluator_slug**: URL-friendly identifier
-     * - **score_value**: The actual score value (numerical, boolean, etc.)
-     *
-     * Example enriched scores in a span response:
-     * ```json
-     * {
-     *   "id": "log_abc123",
-     *   "model": "gpt-4",
-     *   "scores": {
-     *     "550e8400-e29b-41d4-a716-446655440000": {
-     *       "evaluator_name": "Response Quality",
-     *       "evaluator_slug": "quality_v1",
-     *       "score_value": 4.5
-     *     }
-     *   }
-     * }
-     * ```
-     *
-     * ## Score Summary Aggregations
-     *
-     * Aggregated score summaries are available in summary endpoints. These show average scores for numerical evaluators and true/false counts for boolean evaluators:
-     *
-     * - **Spans Summary**: [GET/POST /api/request-logs/summary/](/api-reference/observe/logs/get-spans-summary)
-     * - **Experiment Spans Summary**: GET/POST /evaluations/experiments/{experiment_id}/logs/summary/
-     * - **Dataset Spans Summary**: GET/POST /api/datasets/{dataset_id}/logs/summary/
-     *
-     * See the [Spans Summary endpoint](/api-reference/observe/logs/get-spans-summary) for complete details on the score summary format.
      *
      * @param {Respan.RetrieveSpanScoreRequest} request
      * @param {LogScoresClient.RequestOptions} requestOptions - Request-specific configuration.
@@ -441,26 +238,6 @@ export class LogScoresClient {
     /**
      * Removes a score from a log.
      *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/logs/{log_id}/scores/{score_id}/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.delete(url, headers=headers)
-     * print(response.status_code)  # Should print 204 for successful deletion
-     * ```
-     *
-     *
-     * ```json 204 No Content
-     * // No response body is returned for successful deletions.
-     * ```
-     *
      * @param {Respan.DeleteSpanScoreRequest} request
      * @param {LogScoresClient.RequestOptions} requestOptions - Request-specific configuration.
      *
@@ -533,63 +310,6 @@ export class LogScoresClient {
 
     /**
      * Updates an existing score for a specific log.
-     *
-     *
-     * - `numerical_value` *number*: Optional updated numerical score value.
-     *
-     *
-     * - `string_value` *string*: Optional updated string score value.
-     *
-     *
-     * - `boolean_value` *boolean*: Optional updated boolean score value.
-     *
-     *
-     * - `categorical_value` *array*: Optional updated categorical score value (array of strings). Use when evaluator's `score_value_type` is `categorical`.
-     *
-     *
-     * ```Python Python
-     *
-     *
-     * url = "https://api.respan.ai/api/logs/{log_id}/scores/{score_id}/"
-     * api_key = "YOUR_KEY" # Replace with your actual Respan API key
-     * data = {
-     *     "numerical_value": 4.8,
-     *     "string_value": "Excellent quality"
-     * }
-     * headers = {
-     *     "Authorization": f"Bearer {api_key}",
-     *     "Content-Type": "application/json"
-     * }
-     *
-     * response = requests.patch(url, headers=headers, json=data)
-     * print(response.json())
-     * ```
-     *
-     * ```json Request
-     * {
-     *   "numerical_value": 4.8,
-     *   "string_value": "Excellent quality"
-     * }
-     * ```
-     *
-     *
-     * ```json 200 OK
-     * {
-     *   "id": "eval_result_unique_id",
-     *   "created_at": "2024-01-15T10:30:00Z",
-     *   "type": "llm",
-     *   "environment": "test",
-     *   "numerical_value": 4.8,
-     *   "string_value": "Excellent quality",
-     *   "boolean_value": true,
-     *   "is_passed": false,
-     *   "cost": 0.0,
-     *   "evaluator_id": null,
-     *   "evaluator_slug": "quality_evaluator",
-     *   "log_id": "log_unique_id",
-     *   "dataset_id": null
-     * }
-     * ```
      *
      * @param {Respan.UpdateSpanScoreRequest} request
      * @param {LogScoresClient.RequestOptions} requestOptions - Request-specific configuration.

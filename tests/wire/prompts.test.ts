@@ -73,6 +73,118 @@ describe("PromptsClient", () => {
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrievePrompt (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = {
+            id: "prompt_abc123",
+            name: "Customer Support Assistant",
+            description: "Handles customer support queries with empathy",
+            tags: [
+                {
+                    id: "tag_abc123",
+                    name: "support",
+                    color: "#3B82F6",
+                    created_at: "2026-01-01T00:00:00Z",
+                    updated_at: "2026-01-01T00:00:00Z",
+                },
+            ],
+            current_version: {
+                version: 3,
+                model: "gpt-4",
+                messages: [{ role: "system", content: "You are a helpful customer support assistant." }],
+                updated_at: "2026-01-20T10:30:00Z",
+            },
+            live_version: { version: 2, model: "gpt-3.5-turbo", updated_at: "2026-01-15T08:00:00Z" },
+            created_at: "2026-01-01T00:00:00Z",
+            updated_at: "2026-01-20T10:30:00Z",
+        };
+        server
+            .mockEndpoint()
+            .get("/api/prompts/prompt_id/")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.prompts.retrievePrompt({
+            prompt_id: "prompt_id",
+        });
+        expect(response).toEqual({
+            id: "prompt_abc123",
+            name: "Customer Support Assistant",
+            description: "Handles customer support queries with empathy",
+            tags: [
+                {
+                    id: "tag_abc123",
+                    name: "support",
+                    color: "#3B82F6",
+                    created_at: "2026-01-01T00:00:00Z",
+                    updated_at: "2026-01-01T00:00:00Z",
+                },
+            ],
+            current_version: {
+                version: 3,
+                model: "gpt-4",
+                messages: [
+                    {
+                        role: "system",
+                        content: "You are a helpful customer support assistant.",
+                    },
+                ],
+                updated_at: "2026-01-20T10:30:00Z",
+            },
+            live_version: {
+                version: 2,
+                model: "gpt-3.5-turbo",
+                updated_at: "2026-01-15T08:00:00Z",
+            },
+            created_at: "2026-01-01T00:00:00Z",
+            updated_at: "2026-01-20T10:30:00Z",
+        });
+    });
+
+    test("retrievePrompt (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/prompts/prompt_id/")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.retrievePrompt({
+                prompt_id: "prompt_id",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("retrievePrompt (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/prompts/prompt_id/")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.retrievePrompt({
+                prompt_id: "prompt_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("deletePrompt (1)", async () => {
         const server = mockServerPool.createServer();
         const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
@@ -246,6 +358,111 @@ describe("PromptsClient", () => {
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrievePromptVersion (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = {
+            id: "pv_abc123",
+            prompt_version_id: "pv_abc123",
+            version: 3,
+            description: "Added context variable",
+            messages: [
+                { role: "system", content: "You are a helpful assistant. Context: {{context}}" },
+                { role: "user", content: "{{user_query}}" },
+            ],
+            model: "gpt-4",
+            temperature: 0.7,
+            max_tokens: 2048,
+            variables: { context: "", user_query: "" },
+            readonly: false,
+            is_deployed: false,
+            created_at: "2026-01-20T10:30:00Z",
+            updated_at: "2026-01-20T10:30:00Z",
+        };
+        server
+            .mockEndpoint()
+            .get("/api/prompts/prompt_id/versions/version/")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.prompts.retrievePromptVersion({
+            prompt_id: "prompt_id",
+            version: "version",
+        });
+        expect(response).toEqual({
+            id: "pv_abc123",
+            prompt_version_id: "pv_abc123",
+            version: 3,
+            description: "Added context variable",
+            messages: [
+                {
+                    role: "system",
+                    content: "You are a helpful assistant. Context: {{context}}",
+                },
+                {
+                    role: "user",
+                    content: "{{user_query}}",
+                },
+            ],
+            model: "gpt-4",
+            temperature: 0.7,
+            max_tokens: 2048,
+            variables: {
+                context: "",
+                user_query: "",
+            },
+            readonly: false,
+            is_deployed: false,
+            created_at: "2026-01-20T10:30:00Z",
+            updated_at: "2026-01-20T10:30:00Z",
+        });
+    });
+
+    test("retrievePromptVersion (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/prompts/prompt_id/versions/version/")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.retrievePromptVersion({
+                prompt_id: "prompt_id",
+                version: "version",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("retrievePromptVersion (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/prompts/prompt_id/versions/version/")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.retrievePromptVersion({
+                prompt_id: "prompt_id",
+                version: "version",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("deleteVersion (1)", async () => {
         const server = mockServerPool.createServer();
         const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
@@ -333,5 +550,342 @@ describe("PromptsClient", () => {
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("listPrompts (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = {
+            count: 42,
+            next: "https://api.respan.ai/api/prompts/list/?page=2",
+            results: [
+                {
+                    id: "prompt_abc123",
+                    name: "Customer Support Assistant",
+                    description: "Handles customer support queries",
+                    current_version: { version: 3, model: "gpt-4", updated_at: "2026-01-20T10:30:00Z" },
+                    live_version: { version: 2, model: "gpt-3.5-turbo", updated_at: "2026-01-15T08:00:00Z" },
+                    tags: { key: "value" },
+                    created_at: "2026-01-01T00:00:00Z",
+                },
+            ],
+        };
+        server.mockEndpoint().get("/api/prompts/list/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+
+        const response = await client.prompts.listPrompts();
+        expect(response).toEqual({
+            count: 42,
+            next: "https://api.respan.ai/api/prompts/list/?page=2",
+            results: [
+                {
+                    id: "prompt_abc123",
+                    name: "Customer Support Assistant",
+                    description: "Handles customer support queries",
+                    current_version: {
+                        version: 3,
+                        model: "gpt-4",
+                        updated_at: "2026-01-20T10:30:00Z",
+                    },
+                    live_version: {
+                        version: 2,
+                        model: "gpt-3.5-turbo",
+                        updated_at: "2026-01-15T08:00:00Z",
+                    },
+                    tags: {
+                        key: "value",
+                    },
+                    created_at: "2026-01-01T00:00:00Z",
+                },
+            ],
+        });
+    });
+
+    test("listPrompts (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().get("/api/prompts/list/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.prompts.listPrompts();
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("getPromptsSummary (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { total_count: 42 };
+        server
+            .mockEndpoint()
+            .get("/api/prompts/summary/")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.prompts.getPromptsSummary();
+        expect(response).toEqual({
+            total_count: 42,
+        });
+    });
+
+    test("getPromptsSummary (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/prompts/summary/")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.getPromptsSummary();
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("getPromptsSummaryWithFilters (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { total_count: 42 };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/summary/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.prompts.getPromptsSummaryWithFilters();
+        expect(response).toEqual({
+            total_count: 42,
+        });
+    });
+
+    test("getPromptsSummaryWithFilters (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/summary/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.getPromptsSummaryWithFilters();
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("commitDraftVersion (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            version: 3,
+            description: "Improved system prompt for better context handling",
+            messages: [{ role: "system", content: "You are a helpful assistant. Context: {{context}}" }],
+            model: "gpt-4",
+            temperature: 0.7,
+            readonly: true,
+            is_deployed: false,
+            edited_by: { id: 123, email: "user@example.com", first_name: "John", last_name: "Doe" },
+            created_at: "2026-02-27T10:00:00Z",
+        };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/prompt_id/commits/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.prompts.commitDraftVersion({
+            prompt_id: "prompt_id",
+        });
+        expect(response).toEqual({
+            version: 3,
+            description: "Improved system prompt for better context handling",
+            messages: [
+                {
+                    role: "system",
+                    content: "You are a helpful assistant. Context: {{context}}",
+                },
+            ],
+            model: "gpt-4",
+            temperature: 0.7,
+            readonly: true,
+            is_deployed: false,
+            edited_by: {
+                id: 123,
+                email: "user@example.com",
+                first_name: "John",
+                last_name: "Doe",
+            },
+            created_at: "2026-02-27T10:00:00Z",
+        });
+    });
+
+    test("commitDraftVersion (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/prompt_id/commits/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.commitDraftVersion({
+                prompt_id: "prompt_id",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("commitDraftVersion (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/prompt_id/commits/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.commitDraftVersion({
+                prompt_id: "prompt_id",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("deployCommittedVersion (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { version: 1 };
+        const rawResponseBody = {
+            version: 3,
+            description: "Improved system prompt for better context handling",
+            messages: ["..."],
+            model: "gpt-4",
+            readonly: true,
+            is_deployed: true,
+            edited_by: { id: 123, email: "user@example.com" },
+            created_at: "2026-02-27T10:00:00Z",
+        };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/prompt_id/deployments/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.prompts.deployCommittedVersion({
+            prompt_id: "prompt_id",
+            version: 1,
+        });
+        expect(response).toEqual({
+            version: 3,
+            description: "Improved system prompt for better context handling",
+            messages: ["..."],
+            model: "gpt-4",
+            readonly: true,
+            is_deployed: true,
+            edited_by: {
+                id: 123,
+                email: "user@example.com",
+            },
+            created_at: "2026-02-27T10:00:00Z",
+        });
+    });
+
+    test("deployCommittedVersion (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { version: 1 };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/prompt_id/deployments/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.deployCommittedVersion({
+                prompt_id: "prompt_id",
+                version: 1,
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("deployCommittedVersion (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { version: 1 };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/prompt_id/deployments/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.deployCommittedVersion({
+                prompt_id: "prompt_id",
+                version: 1,
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("deployCommittedVersion (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { version: 1 };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/prompts/prompt_id/deployments/")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.prompts.deployCommittedVersion({
+                prompt_id: "prompt_id",
+                version: 1,
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
     });
 });

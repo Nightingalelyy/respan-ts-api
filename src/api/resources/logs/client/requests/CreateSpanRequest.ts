@@ -13,7 +13,7 @@ export interface CreateSpanRequest {
     input?: CreateSpanRequest.Input;
     /** Universal output field for the span. Structure depends on log_type: - Chat: JSON string of completion message or message object directly - Embedding: Array of vector embeddings - Workflow/Task: Any JSON-serializable result structure - Transcription: Transcribed text string - Speech: Audio file reference or base64 audio data */
     output?: CreateSpanRequest.Output;
-    /** Type of span being logged. Determines how input and output are parsed. Supported types: - "chat" - Chat completion requests (default) - "completion" - Legacy completion requests - "response" - OpenAI Response API - "embedding" - Embedding generation - "transcription" - Speech-to-text - "speech" - Text-to-speech - "workflow" or "agent" - Workflow/agent execution - "task" or "tool" - Task/tool execution - "function" - Function call - "generation" - Generation span - "handoff" - Agent handoff - "guardrail" - Safety check - "custom" - Custom span type */
+    /** Type of span being logged. Determines how input and output are parsed. */
     log_type?: string;
     /** The model used for the inference. Optional but recommended for chat/completion/embedding types. */
     model?: string;
@@ -29,7 +29,7 @@ export interface CreateSpanRequest {
     tokens_per_second?: number;
     /** You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering. */
     metadata?: Record<string, unknown>;
-    /** An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. */
+    /** An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. Max 254 characters; auto-truncated if exceeded. */
     customer_identifier?: string;
     /** Extended customer information (alternative to individual customer fields). */
     customer_params?: Record<string, unknown>;
