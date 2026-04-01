@@ -7,6 +7,7 @@ export type { DatasetsRetrieveSpanRequest } from "./DatasetsRetrieveSpanRequest.
 export type { DeleteDatasetRequest } from "./DeleteDatasetRequest.js";
 export type { DeleteSpanRequest } from "./DeleteSpanRequest.js";
 export type { DeleteSpansRequest } from "./DeleteSpansRequest.js";
+export type { ListDatasetsRequest } from "./ListDatasetsRequest.js";
 export type { ListEvalRunsRequest } from "./ListEvalRunsRequest.js";
 export type { RetrieveDatasetRequest } from "./RetrieveDatasetRequest.js";
 export type { RunEvalOnDatasetRequest } from "./RunEvalOnDatasetRequest.js";

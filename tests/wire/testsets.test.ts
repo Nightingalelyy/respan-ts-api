@@ -7,12 +7,13 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("TestsetsClient", () => {
     test("createTestset (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/testsets/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -20,7 +21,10 @@ describe("TestsetsClient", () => {
             .build();
 
         const response = await client.testsets.createTestset({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             key: "value",
@@ -29,12 +33,13 @@ describe("TestsetsClient", () => {
 
     test("createTestset (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/testsets/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -43,8 +48,11 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.createTestset({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -52,12 +60,13 @@ describe("TestsetsClient", () => {
 
     test("listTestsets (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/testsets/list/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -65,7 +74,10 @@ describe("TestsetsClient", () => {
             .build();
 
         const response = await client.testsets.listTestsets({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             key: "value",
@@ -74,12 +86,13 @@ describe("TestsetsClient", () => {
 
     test("listTestsets (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/testsets/list/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -88,8 +101,11 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.listTestsets({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -97,18 +113,20 @@ describe("TestsetsClient", () => {
 
     test("retrieveTestset (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/testsets/testset_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.testsets.retrieveTestset({
+            Authorization: "Bearer sk_live_xxxxx",
             testset_id: "testset_id",
         });
         expect(response).toEqual({
@@ -118,12 +136,13 @@ describe("TestsetsClient", () => {
 
     test("retrieveTestset (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/testsets/testset_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -131,6 +150,7 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.retrieveTestset({
+                Authorization: "authorization",
                 testset_id: "testset_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -138,11 +158,18 @@ describe("TestsetsClient", () => {
 
     test("deleteTestset (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/testsets/testset_id/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/testsets/testset_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.testsets.deleteTestset({
+            Authorization: "Bearer sk_live_xxxxx",
             testset_id: "testset_id",
         });
         expect(response).toEqual(undefined);
@@ -150,12 +177,13 @@ describe("TestsetsClient", () => {
 
     test("deleteTestset (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/testsets/testset_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -163,6 +191,7 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.deleteTestset({
+                Authorization: "authorization",
                 testset_id: "testset_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -170,12 +199,13 @@ describe("TestsetsClient", () => {
 
     test("updateTestset (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/testsets/testset_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -183,6 +213,7 @@ describe("TestsetsClient", () => {
             .build();
 
         const response = await client.testsets.updateTestset({
+            Authorization: "Bearer sk_live_xxxxx",
             testset_id: "testset_id",
             body: {
                 key: "value",
@@ -195,12 +226,13 @@ describe("TestsetsClient", () => {
 
     test("updateTestset (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/testsets/testset_id/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -209,6 +241,7 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.updateTestset({
+                Authorization: "authorization",
                 testset_id: "testset_id",
                 body: {
                     string: {
@@ -221,18 +254,20 @@ describe("TestsetsClient", () => {
 
     test("listTestsetRows (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/testsets/testset_id/rows/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.testsets.listTestsetRows({
+            Authorization: "Bearer sk_live_xxxxx",
             testset_id: "testset_id",
         });
         expect(response).toEqual({
@@ -242,12 +277,13 @@ describe("TestsetsClient", () => {
 
     test("listTestsetRows (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/testsets/testset_id/rows/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -255,6 +291,7 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.listTestsetRows({
+                Authorization: "authorization",
                 testset_id: "testset_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -262,12 +299,13 @@ describe("TestsetsClient", () => {
 
     test("createTestsetRows (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/testsets/testset_id/rows/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -275,6 +313,7 @@ describe("TestsetsClient", () => {
             .build();
 
         const response = await client.testsets.createTestsetRows({
+            Authorization: "Bearer sk_live_xxxxx",
             testset_id: "testset_id",
             body: {
                 key: "value",
@@ -287,12 +326,13 @@ describe("TestsetsClient", () => {
 
     test("createTestsetRows (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/testsets/testset_id/rows/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -301,6 +341,7 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.createTestsetRows({
+                Authorization: "authorization",
                 testset_id: "testset_id",
                 body: {
                     string: {
@@ -313,11 +354,18 @@ describe("TestsetsClient", () => {
 
     test("deleteTestsetRow (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/testsets/testset_id/rows/1/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/testsets/testset_id/rows/1/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.testsets.deleteTestsetRow({
+            Authorization: "Bearer sk_live_xxxxx",
             testset_id: "testset_id",
             row_index: 1,
         });
@@ -326,12 +374,13 @@ describe("TestsetsClient", () => {
 
     test("deleteTestsetRow (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/testsets/testset_id/rows/1/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -339,6 +388,7 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.deleteTestsetRow({
+                Authorization: "authorization",
                 testset_id: "testset_id",
                 row_index: 1,
             });
@@ -347,12 +397,13 @@ describe("TestsetsClient", () => {
 
     test("updateTestsetRow (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/testsets/testset_id/rows/1/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -360,6 +411,7 @@ describe("TestsetsClient", () => {
             .build();
 
         const response = await client.testsets.updateTestsetRow({
+            Authorization: "Bearer sk_live_xxxxx",
             testset_id: "testset_id",
             row_index: 1,
             body: {
@@ -373,12 +425,13 @@ describe("TestsetsClient", () => {
 
     test("updateTestsetRow (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/testsets/testset_id/rows/1/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -387,6 +440,7 @@ describe("TestsetsClient", () => {
 
         await expect(async () => {
             return await client.testsets.updateTestsetRow({
+                Authorization: "authorization",
                 testset_id: "testset_id",
                 row_index: 1,
                 body: {

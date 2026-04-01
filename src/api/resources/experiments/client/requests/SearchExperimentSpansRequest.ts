@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         experiment_id: "experiment_id",
  *         body: {
  *             "key": "value"
@@ -12,5 +13,7 @@
 export interface SearchExperimentSpansRequest {
     /** The ID of the experiment to search spans for. */
     experiment_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     body: Record<string, unknown>;
 }
