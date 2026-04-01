@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         prompt_id: "prompt_id",
  *         messages: ["messages"],
  *         model: "model"
@@ -11,6 +12,8 @@
 export interface CreateVersionRequest {
     /** Prompt Id */
     prompt_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** The list of messages for the prompt version. If you want to add a variable, you can use the following format: {{variable_name}}. */
     messages: string[];
     /** Speciy the model you want to use in this version. */

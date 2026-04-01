@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         provider_id: 1
  *     }
  */
 export interface DeleteCustomProviderRequest {
     /** The provider's primary key ID to delete. */
     provider_id: number;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

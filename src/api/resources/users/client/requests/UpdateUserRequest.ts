@@ -3,12 +3,15 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         customer_identifier: "customer_identifier"
  *     }
  */
 export interface UpdateUserRequest {
     /** Your unique identifier for this customer. */
     customer_identifier: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Customer email address. */
     email?: string;
     /** Customer display name. */

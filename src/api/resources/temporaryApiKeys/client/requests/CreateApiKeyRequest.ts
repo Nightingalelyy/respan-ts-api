@@ -2,9 +2,13 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface CreateApiKeyRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** The name of the temporary API key. */
     name?: string;
     /** The expiry date of the temporary API key. It should be ISO format string, like 2025-03-15T01:19:33.263343Z */
