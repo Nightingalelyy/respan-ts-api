@@ -2,17 +2,23 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface CreateScoreRequest {
-    /** UUID of evaluator created in Respan platform */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided. */
     evaluator_id?: string;
-    /** Custom string identifier for your evaluator */
+    /** Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided. */
     evaluator_slug?: string;
-    /** Optional numerical score value */
+    /** Numerical score value. Use when evaluator's `score_value_type` is `numerical`. */
     numerical_value?: number;
-    /** Optional string score value */
+    /** String/text score value. Use when `score_value_type` is `text` or `comment`. */
     string_value?: string;
-    /** Optional boolean score value */
+    /** Boolean score value. Use when `score_value_type` is `boolean`. */
     boolean_value?: boolean;
+    /** Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`. */
+    categorical_value?: string[];
 }

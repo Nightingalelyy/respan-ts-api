@@ -7,57 +7,149 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("ScoresClient", () => {
     test("listScores (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/scores/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        const rawResponseBody = {
+            count: 1,
+            next: "next",
+            previous: "previous",
+            results: [
+                {
+                    id: "id",
+                    created_at: "2024-01-15T09:30:00Z",
+                    type: "llm",
+                    environment: "environment",
+                    numerical_value: 1.1,
+                    string_value: "string_value",
+                    boolean_value: true,
+                    categorical_value: ["categorical_value"],
+                    is_passed: true,
+                    cost: 1.1,
+                    evaluator_id: "evaluator_id",
+                    evaluator_slug: "evaluator_slug",
+                    log_id: "log_id",
+                    dataset_id: "dataset_id",
+                },
+            ],
+        };
+        server
+            .mockEndpoint()
+            .get("/api/scores/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
-        const response = await client.scores.listScores();
+        const response = await client.scores.listScores({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
         expect(response).toEqual({
-            key: "value",
+            count: 1,
+            next: "next",
+            previous: "previous",
+            results: [
+                {
+                    id: "id",
+                    created_at: "2024-01-15T09:30:00Z",
+                    type: "llm",
+                    environment: "environment",
+                    numerical_value: 1.1,
+                    string_value: "string_value",
+                    boolean_value: true,
+                    categorical_value: ["categorical_value"],
+                    is_passed: true,
+                    cost: 1.1,
+                    evaluator_id: "evaluator_id",
+                    evaluator_slug: "evaluator_slug",
+                    log_id: "log_id",
+                    dataset_id: "dataset_id",
+                },
+            ],
         });
     });
 
     test("listScores (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/scores/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/scores/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
-            return await client.scores.listScores();
+            return await client.scores.listScores({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("createScore (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = {
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        };
         server
             .mockEndpoint()
             .post("/api/scores/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
-        const response = await client.scores.createScore();
+        const response = await client.scores.createScore({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
         expect(response).toEqual({
-            key: "value",
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
         });
     });
 
     test("createScore (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/scores/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -65,46 +157,121 @@ describe("ScoresClient", () => {
             .build();
 
         await expect(async () => {
-            return await client.scores.createScore();
+            return await client.scores.createScore({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("retrieveScore (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/scores/id/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        const rawResponseBody = {
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        };
+        server
+            .mockEndpoint()
+            .get("/api/scores/id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
         const response = await client.scores.retrieveScore({
+            Authorization: "Bearer sk_live_xxxxx",
             id: "id",
         });
         expect(response).toEqual({
-            key: "value",
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
         });
     });
 
     test("retrieveScore (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/scores/id/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/scores/id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
             return await client.scores.retrieveScore({
+                Authorization: "authorization",
                 id: "id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrieveScore (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/scores/id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.retrieveScore({
+                Authorization: "authorization",
+                id: "id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("deleteScore (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/scores/id/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/scores/id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.scores.deleteScore({
+            Authorization: "Bearer sk_live_xxxxx",
             id: "id",
         });
         expect(response).toEqual(undefined);
@@ -112,26 +279,72 @@ describe("ScoresClient", () => {
 
     test("deleteScore (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().delete("/api/scores/id/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .delete("/api/scores/id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
             return await client.scores.deleteScore({
+                Authorization: "authorization",
                 id: "id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
-    test("updateScore (1)", async () => {
+    test("deleteScore (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = {};
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
+            .delete("/api/scores/id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.deleteScore({
+                Authorization: "authorization",
+                id: "id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("updateScore (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        };
+        server
+            .mockEndpoint()
             .patch("/api/scores/id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -139,21 +352,36 @@ describe("ScoresClient", () => {
             .build();
 
         const response = await client.scores.updateScore({
+            Authorization: "Bearer sk_live_xxxxx",
             id: "id",
         });
         expect(response).toEqual({
-            key: "value",
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
         });
     });
 
     test("updateScore (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/scores/id/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -162,8 +390,527 @@ describe("ScoresClient", () => {
 
         await expect(async () => {
             return await client.scores.updateScore({
+                Authorization: "authorization",
                 id: "id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("updateScore (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/scores/id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.updateScore({
+                Authorization: "authorization",
+                id: "id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("listSpanScores (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = {
+            count: 1,
+            next: "next",
+            previous: "previous",
+            results: [
+                {
+                    id: "id",
+                    created_at: "2024-01-15T09:30:00Z",
+                    type: "llm",
+                    environment: "environment",
+                    numerical_value: 1.1,
+                    string_value: "string_value",
+                    boolean_value: true,
+                    categorical_value: ["categorical_value"],
+                    is_passed: true,
+                    cost: 1.1,
+                    evaluator_id: "evaluator_id",
+                    evaluator_slug: "evaluator_slug",
+                    log_id: "log_id",
+                    dataset_id: "dataset_id",
+                },
+            ],
+        };
+        server
+            .mockEndpoint()
+            .get("/api/logs/log_id/scores/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.scores.listSpanScores({
+            Authorization: "Bearer sk_live_xxxxx",
+            log_id: "log_id",
+        });
+        expect(response).toEqual({
+            count: 1,
+            next: "next",
+            previous: "previous",
+            results: [
+                {
+                    id: "id",
+                    created_at: "2024-01-15T09:30:00Z",
+                    type: "llm",
+                    environment: "environment",
+                    numerical_value: 1.1,
+                    string_value: "string_value",
+                    boolean_value: true,
+                    categorical_value: ["categorical_value"],
+                    is_passed: true,
+                    cost: 1.1,
+                    evaluator_id: "evaluator_id",
+                    evaluator_slug: "evaluator_slug",
+                    log_id: "log_id",
+                    dataset_id: "dataset_id",
+                },
+            ],
+        });
+    });
+
+    test("listSpanScores (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/logs/log_id/scores/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.listSpanScores({
+                Authorization: "authorization",
+                log_id: "log_id",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("listSpanScores (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/logs/log_id/scores/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.listSpanScores({
+                Authorization: "authorization",
+                log_id: "log_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("logScores_createSpanScore (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        };
+        server
+            .mockEndpoint()
+            .post("/api/logs/log_id/scores/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.scores.logScoresCreateSpanScore({
+            Authorization: "Bearer sk_live_xxxxx",
+            log_id: "log_id",
+        });
+        expect(response).toEqual({
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        });
+    });
+
+    test("logScores_createSpanScore (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/logs/log_id/scores/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.logScoresCreateSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("logScores_createSpanScore (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/logs/log_id/scores/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.logScoresCreateSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("logScores_createSpanScore (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {};
+        server
+            .mockEndpoint()
+            .post("/api/logs/log_id/scores/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(409)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.logScoresCreateSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+            });
+        }).rejects.toThrow(Respan.ConflictError);
+    });
+
+    test("retrieveSpanScore (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = {
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        };
+        server
+            .mockEndpoint()
+            .get("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.scores.retrieveSpanScore({
+            Authorization: "Bearer sk_live_xxxxx",
+            log_id: "log_id",
+            score_id: "score_id",
+        });
+        expect(response).toEqual({
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        });
+    });
+
+    test("retrieveSpanScore (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.retrieveSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+                score_id: "score_id",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("retrieveSpanScore (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.retrieveSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+                score_id: "score_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("deleteSpanScore (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        server
+            .mockEndpoint()
+            .delete("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
+
+        const response = await client.scores.deleteSpanScore({
+            Authorization: "Bearer sk_live_xxxxx",
+            log_id: "log_id",
+            score_id: "score_id",
+        });
+        expect(response).toEqual(undefined);
+    });
+
+    test("deleteSpanScore (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.deleteSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+                score_id: "score_id",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("deleteSpanScore (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.deleteSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+                score_id: "score_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("updateSpanScore (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        };
+        server
+            .mockEndpoint()
+            .patch("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.scores.updateSpanScore({
+            Authorization: "Bearer sk_live_xxxxx",
+            log_id: "log_id",
+            score_id: "score_id",
+        });
+        expect(response).toEqual({
+            id: "id",
+            created_at: "2024-01-15T09:30:00Z",
+            type: "llm",
+            environment: "environment",
+            numerical_value: 1.1,
+            string_value: "string_value",
+            boolean_value: true,
+            categorical_value: ["categorical_value"],
+            is_passed: true,
+            cost: 1.1,
+            evaluator_id: "evaluator_id",
+            evaluator_slug: "evaluator_slug",
+            log_id: "log_id",
+            dataset_id: "dataset_id",
+        });
+    });
+
+    test("updateSpanScore (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.updateSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+                score_id: "score_id",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("updateSpanScore (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/logs/log_id/scores/score_id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.scores.updateSpanScore({
+                Authorization: "authorization",
+                log_id: "log_id",
+                score_id: "score_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
     });
 });

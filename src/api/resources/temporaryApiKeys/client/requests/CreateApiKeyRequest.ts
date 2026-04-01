@@ -2,19 +2,23 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface CreateApiKeyRequest {
-    /** The name of the temporary API key. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Key name. */
     name?: string;
-    /** The expiry date of the temporary API key. It should be ISO format string, like 2025-03-15T01:19:33.263343Z */
+    /** Expiry date (ISO 8601). */
     expiry_date?: string;
-    /** Number of times this key can be used for logging. -1 being default, means infinite times */
+    /** Max usage count. -1 = unlimited. */
     max_usage?: number;
-    /** Calls per minute. This is going to be overridden by the plan's rate limit. Default is Null. */
+    /** Calls per minute. Overridden by plan limit. */
     rate_limit?: number;
-    /** Spending with proxy. In US dollars Default is Null. */
+    /** Spending limit in USD for gateway usage. */
     spending_limit?: number;
-    /** Is this a test key or a prod key Default is false. */
+    /** Test key (`true`) or production key (`false`). */
     is_test?: boolean;
 }

@@ -3,14 +3,17 @@
 /**
  * @example
  *     {
- *         prompt_id: "prompt_id",
- *         body: {
- *             "key": "value"
- *         }
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         prompt_id: "prompt_id"
  *     }
  */
 export interface UpdatePromptRequest {
     /** Prompt Id */
     prompt_id: string;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Prompt name. */
+    name?: string;
+    /** Prompt description. */
+    description?: string;
 }

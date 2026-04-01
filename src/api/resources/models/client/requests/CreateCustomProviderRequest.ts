@@ -3,17 +3,20 @@
 /**
  * @example
  *     {
- *         provider_id: "provider_id",
- *         provider_name: "provider_name"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         provider_id: "my-azure-provider",
+ *         provider_name: "My Azure Provider"
  *     }
  */
 export interface CreateCustomProviderRequest {
-    /** Unique provider identifier within your organization. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Unique provider identifier. */
     provider_id: string;
     /** Human-readable provider name. */
     provider_name: string;
-    /** API key for the provider (write-only, never returned in responses). */
+    /** API key for the provider (write-only, never returned). */
     api_key?: string;
-    /** Additional provider configuration (write-only, never returned in responses). */
+    /** Additional provider config (write-only). Common fields: `base_url`, `timeout`, `temperature`, `max_tokens`. */
     extra_kwargs?: Record<string, unknown>;
 }

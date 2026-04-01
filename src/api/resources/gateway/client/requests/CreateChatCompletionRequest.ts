@@ -3,85 +3,106 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         messages: ["messages"],
- *         model: "model"
+ *         model: "gpt-4o"
  *     }
  */
 export interface CreateChatCompletionRequest {
-    /** List of messages to send to the endpoint in the OpenAI style, each of them following this format: Image processing: If you want to use the image processing feature, you need to use the following format to upload the image. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Comma-separated beta feature flags. Available: token-breakdown-2026-03-26, env-scoped-integrations-2026-03-28 */
+    "X-Respan-Beta"?: string;
+    /** Array of messages in the conversation. Each message has `role` (`system`, `user`, `assistant`, `tool`) and `content`. */
     messages: string[];
-    /** Specify which model to use. See the list of model here */
+    /** Model to use. See [Models](https://platform.respan.ai/platform/models) for available options. */
     model: string;
-    /** Whether to stream back partial progress token by token */
+    /** Stream back partial progress token by token as server-sent events. */
     stream?: boolean;
-    /** A list of tools the model may call. Currently, only functions are supported as a tool. Use this to provide an array of functions the model may generate JSON inputs for. */
+    /** Tools the model may call. Currently only functions are supported. */
     tools?: Record<string, unknown>[];
-    /** Controls which (if any) tool is called by the model. none means the model will not call any tool and instead generates a message. auto means the model can pick between generating a message or calling one or more tools. required means the model must call one or more tools. none is the default when no tools are present. auto is the default if tools are present. Specifying a particular tool via the code below forces the model to call that tool. */
+    /** Controls tool selection. `"none"` = no tools, `"auto"` = model decides, or specify a tool object. */
     tool_choice?: Record<string, unknown>;
-    /** Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim */
+    /** Penalizes tokens based on frequency in text so far (-2 to 2). */
     frequency_penalty?: number;
-    /** Maximum number of tokens to generate in the response */
+    /** Maximum tokens to generate. */
     max_tokens?: number;
-    /** Controls randomness in the output in the range of 0-2, higher temperature will a more random response. */
+    /** Sampling temperature (0-2). Higher = more random. */
     temperature?: number;
-    /** How many chat completion choices are generated for each input message. Caveat! While this can help improve generation quality by picking the optimal choice, this could also lead to more token usage. */
+    /** Number of completions to generate. Note: costs multiply with `n`. */
     n?: number;
-    /** Whether to return log probabilities of the output tokens or not. If true, returns the log probabilities of each output token returned in the content of message. */
+    /** Return log probabilities of output tokens. */
     logprobs?: boolean;
     /** Echo back the prompt in addition to the completion */
     echo?: boolean;
-    /** Stop sequence */
+    /** Stop sequences where generation halts. */
     stop?: string[];
-    /** Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model's likelihood of talking about new topics */
+    /** Penalizes tokens already present in text (-2 to 2). */
     presence_penalty?: number;
     /** Used to modify the probability of tokens appearing in the response */
     logit_bias?: Record<string, unknown>;
-    /** An object specifying the format that the model must output. Compatible with GPT-4 Turbo and all GPT-3.5 Turbo models newer than gpt-3.5-turbo-1106. Setting to { "type": "json_object" } enables JSON mode, which guarantees the message the model generates is valid JSON. If you want to specify your own output structure, use { "type": "json_schema", "json_schema": {...your shema}}. For more reference, please check OpenAI's guide on structured output You must have a "json" as a keyword in the prompt to use this feature. */
+    /** Output format. Set `{"type": "json_schema", "json_schema": {...}}` for structured output, or `{"type": "json_object"}` for JSON mode. */
     response_format?: Record<string, unknown>;
-    /** Whether to enable parallel function calling during tool use. */
+    /** Enable parallel function calling during tool use. */
     parallel_tool_calls?: boolean;
-    /** Balance the load of your requests between different models. See the details of load balancing here. */
+    /** Load balance config. Specify `models` array with `model`, `weight`, and optional `credentials` per model. See [Advanced configuration](/docs/documentation/features/gateway/advanced). */
     load_balance_group?: Record<string, unknown>;
-    /** Specify the list of backup models (ranked by priority) to respond in case of a failure in the primary model. See the details of fallback models here. */
+    /** Backup models (ranked by priority) if the primary model fails. */
     fallback_models?: string[];
-    /** You can pass in your customer's credentials for supported providers and use their credits when our proxy is calling models from those providers. See details here */
+    /** Per-customer LLM provider credentials. Keys are provider names, values are API keys. */
     customer_credentials?: Record<string, unknown>;
-    /** One-off credential overrides. Instead of using what is uploaded for each provider, this targets credentials for individual models. Go to provider page to see how to add your own credentials and override them for a specific model. */
+    /** One-off credential overrides per provider. Overrides uploaded provider keys for this request only. */
     credential_override?: Record<string, unknown>;
-    /** Enable or disable caches. Check the details of caches here. */
+    /** Enable response caching. See [Caching](/docs/documentation/features/gateway/advanced). */
     cache_enabled?: boolean;
-    /** This parameter specifies the time-to-live (TTL) for the cache in seconds. */
+    /** Cache time-to-live in seconds. */
     cache_ttl?: number;
-    /** This parameter specifies the cache options. Currently we support cache_by_customer option, you can set it to true or false. If cache_by_customer is set to true, the cache will be stored by the customer identifier. */
+    /** Cache options. Set `cache_by_customer: true` to cache per customer. */
     cache_options?: boolean;
-    /** The prompt template to use for the completion. You can build and deploy prompts in the Prompt Management. */
+    /** Prompt template config. Properties: `prompt_id` (required), `variables` (template variables), `version` (number, or `"latest"` for draft), `echo` (return rendered prompt), `override` (use override_params), `override_params` (OpenAI params to override), `schema_version` (`1` = legacy, `2` = prompt config wins). See [Prompt management](/docs/documentation/features/prompt-management/advanced). */
     prompt?: Record<string, unknown>;
-    /** Enable or disable retries and set the number of retries and the time to wait before retrying. Check the details of retries here. */
+    /** Retry config. Properties: `retry_enabled` (boolean, required), `num_retries` (number), `retry_after` (seconds to wait). */
     retry_params?: Record<string, unknown>;
-    /** When set to true, only the request and performance metrics will be recorded, input and output messages will be omitted from the log. */
+    /** When `true`, omits input/output from the log. Metrics (tokens, cost, latency) are still recorded. */
     disable_log?: boolean;
-    /** We understand that you may have a custom name for your Azure deployment. Respan is using the model's origin name which may not be able to match your deployment. You can use this parameter to map the default name to your custom name. */
+    /** Azure deployment name mapping. Maps your custom Azure deployment names to standard model names. */
     model_name_map?: Record<string, unknown>;
-    /** Specify the list of models for the Respan LLM router to choose between. If not specified,{" "} all models will be used. See the list of models here If only one model is specified, it will be treated as if the model parameter is used and the router will not trigger. When the model parameter is used, the router will not trigger, and this parameter behaves as fallback_models. */
+    /** Load balancing model list. Each item: `model` (name), `weight` (routing weight), optional `credentials`. */
     models?: string[];
-    /** The list of providers to exclude from the LLM router's selection. All models under the provider will be excluded. See the list of providers here This only excludes providers in the LLM router, if model parameter takes precedence over this parameter, andfallback_models and safety net will still use the excluded models to catch failures. */
+    /** Providers to exclude from routing. All models under excluded providers are skipped. */
     exclude_providers?: string[];
-    /** The list of models to exclude from the LLM router's selection. See the list of models here This only excludes models in the LLM router, if model parameter takes precedence over this parameter, andfallback_models and safety net will still use the excluded models to catch failures. */
+    /** Specific models to exclude from routing. */
     exclude_models?: string[];
-    /** You can add any key-value pair to this metadata field for your reference. Check the details of metadata here. Contact team@respan.ai if you need extra parameter support for your use case. */
+    /** Custom key-value metadata attached to the span. */
     metadata?: Record<string, unknown>;
-    /** You can use this parameter to send an extra custom tag with your request. This will help you to identify LLM spans faster than metadata parameter, because it's indexed. You can see it in Spans with name Custom ID field. */
+    /** Indexed custom tag for fast querying. */
     custom_identifier?: string;
-    /** Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. */
+    /** End user identifier for analytics and budgets. */
     customer_identifier?: string;
-    /** Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data here */
+    /** Extended customer info. Properties: `customer_identifier` (required), `group_identifier`, `name`, `email`, `period_budget`, `budget_duration` (`daily`/`weekly`/`monthly`/`yearly`), `total_budget`, `markup_percentage`. */
     customer_params?: Record<string, unknown>;
-    /** Adding this returns the summarization of the response in the response body. If streaming is on, the metrics will be streamed as the last chunk. */
+    /** Return response metrics summary in the response body. For streaming, metrics appear in the final chunk. */
     request_breakdown?: boolean;
-    /** Whether the user liked the output. True means the user liked the output. */
+    /** User feedback. `true` = liked, `false` = disliked. */
     positive_feedback?: boolean;
     /** You can pass in a dictionary of your customer's API keys for specific models. If the router selects a model that is in the dictionary, it will attempt to use the customer's API key for calling the model before using your integration API key or Respan's default API key. */
     customer_api_keys?: Record<string, unknown>;
     /** Balance the load of your requests between different models. See the details of load balancing here. */
     loadbalance_models?: string[];
+    /** Conversation thread ID. Spans with the same `thread_identifier` are grouped together. */
+    thread_identifier?: string;
+    /** Typed metadata preserving native types (numbers, booleans, nested objects). Unlike `metadata` which coerces to strings. */
+    properties?: Record<string, unknown>;
+    /** Number of retries on failure. */
+    retries?: number;
+    /** Load balancing weight. */
+    weight?: number;
+    /** Respan prompt template ID. */
+    prompt_id?: string;
+    /** Variables to inject into the prompt template. */
+    prompt_variables?: Record<string, unknown>;
+    /** Custom span name for tracing. */
+    span_name?: string;
+    /** Namespaced container for all Respan parameters. Alternative to passing them at top level. */
+    respan_params?: Record<string, unknown>;
 }

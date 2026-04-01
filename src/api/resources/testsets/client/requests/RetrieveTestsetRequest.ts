@@ -3,10 +3,13 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         testset_id: "testset_id"
  *     }
  */
 export interface RetrieveTestsetRequest {
     /** The ID of the testset to retrieve. */
     testset_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

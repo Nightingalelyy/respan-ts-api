@@ -13,6 +13,7 @@ The Respan TypeScript library provides convenient access to the Respan APIs from
 - [Request and Response Types](#request-and-response-types)
 - [Exception Handling](#exception-handling)
 - [File Uploads](#file-uploads)
+- [Binary Response](#binary-response)
 - [Pagination](#pagination)
 - [Advanced](#advanced)
   - [Subpackage Exports](#subpackage-exports)
@@ -43,9 +44,9 @@ Instantiate and use the client with the following:
 ```typescript
 import { RespanClient } from "";
 
-const client = new RespanClient({ token: "YOUR_TOKEN" });
-await client.textGeneration({
-    "key": "value"
+const client = new RespanClient;
+await client.spans.createSpan({
+    Authorization: "Bearer sk_live_xxxxx"
 });
 ```
 
@@ -71,7 +72,7 @@ will be thrown.
 import { RespanError } from "Respan";
 
 try {
-    await client.textGeneration(...);
+    await client.spans.createSpan(...);
 } catch (err) {
     if (err instanceof RespanError) {
         console.log(err.statusCode);
@@ -91,10 +92,11 @@ import { createReadStream } from "fs";
 import { RespanClient } from "";
 import * as fs from "fs";
 
-const client = new RespanClient({ token: "YOUR_TOKEN" });
+const client = new RespanClient;
 await client.openAiBatch.uploadFile({
     file: fs.createReadStream("/path/to/your/file"),
-    purpose: "purpose"
+    Authorization: "Bearer sk_live_xxxxx",
+    purpose: "batch"
 });
 ```
 The client accepts a variety of types for file upload parameters:
@@ -127,6 +129,395 @@ The metadata is used to set the `Content-Length`, `Content-Type`, and `Content-D
 For example, `fs.ReadStream` has a `path` property which the SDK uses to retrieve the file size from the filesystem without loading it into memory.
 
 
+## Binary Response
+
+You can consume binary data from endpoints using the `BinaryResponse` type which lets you choose how to consume the data:
+
+```typescript
+const response = await client.openAiBatch.retrieveFileContent(...);
+const stream: ReadableStream<Uint8Array> = response.stream();
+// const arrayBuffer: ArrayBuffer = await response.arrayBuffer();
+// const blob: Blob = response.blob();
+// const bytes: Uint8Array = response.bytes();
+// You can only use the response body once, so you must choose one of the above methods.
+// If you want to check if the response body has been used, you can use the following property.
+const bodyUsed = response.bodyUsed;
+```
+<details>
+<summary>Save binary response to a file</summary>
+
+<blockquote>
+<details>
+<summary>Node.js</summary>
+
+<blockquote>
+<details>
+<summary>ReadableStream (most-efficient)</summary>
+
+```ts
+import { createWriteStream } from 'fs';
+import { Readable } from 'stream';
+import { pipeline } from 'stream/promises';
+
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const stream = response.stream();
+const nodeStream = Readable.fromWeb(stream);
+const writeStream = createWriteStream('path/to/file');
+
+await pipeline(nodeStream, writeStream);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>ArrayBuffer</summary>
+
+```ts
+import { writeFile } from 'fs/promises';
+
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const arrayBuffer = await response.arrayBuffer();
+await writeFile('path/to/file', Buffer.from(arrayBuffer));
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Blob</summary>
+
+```ts
+import { writeFile } from 'fs/promises';
+
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const blob = await response.blob();
+const arrayBuffer = await blob.arrayBuffer();
+await writeFile('output.bin', Buffer.from(arrayBuffer));
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Bytes (UIntArray8)</summary>
+
+```ts
+import { writeFile } from 'fs/promises';
+
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const bytes = await response.bytes();
+await writeFile('path/to/file', bytes);
+```
+
+</details>
+</blockquote>
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Bun</summary>
+
+<blockquote>
+<details>
+<summary>ReadableStream (most-efficient)</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const stream = response.stream();
+await Bun.write('path/to/file', stream);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>ArrayBuffer</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const arrayBuffer = await response.arrayBuffer();
+await Bun.write('path/to/file', arrayBuffer);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Blob</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const blob = await response.blob();
+await Bun.write('path/to/file', blob);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Bytes (UIntArray8)</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const bytes = await response.bytes();
+await Bun.write('path/to/file', bytes);
+```
+
+</details>
+</blockquote>
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Deno</summary>
+
+<blockquote>
+<details>
+<summary>ReadableStream (most-efficient)</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const stream = response.stream();
+const file = await Deno.open('path/to/file', { write: true, create: true });
+await stream.pipeTo(file.writable);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>ArrayBuffer</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const arrayBuffer = await response.arrayBuffer();
+await Deno.writeFile('path/to/file', new Uint8Array(arrayBuffer));
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Blob</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const blob = await response.blob();
+const arrayBuffer = await blob.arrayBuffer();
+await Deno.writeFile('path/to/file', new Uint8Array(arrayBuffer));
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Bytes (UIntArray8)</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const bytes = await response.bytes();
+await Deno.writeFile('path/to/file', bytes);
+```
+
+</details>
+</blockquote>
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Browser</summary>
+
+<blockquote>
+<details>
+<summary>Blob (most-efficient)</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const blob = await response.blob();
+const url = URL.createObjectURL(blob);
+
+// trigger download
+const a = document.createElement('a');
+a.href = url;
+a.download = 'filename';
+a.click();
+URL.revokeObjectURL(url);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>ReadableStream</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const stream = response.stream();
+const reader = stream.getReader();
+const chunks = [];
+
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  chunks.push(value);
+}
+
+const blob = new Blob(chunks);
+const url = URL.createObjectURL(blob);
+
+// trigger download
+const a = document.createElement('a');
+a.href = url;
+a.download = 'filename';
+a.click();
+URL.revokeObjectURL(url);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>ArrayBuffer</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const arrayBuffer = await response.arrayBuffer();
+const blob = new Blob([arrayBuffer]);
+const url = URL.createObjectURL(blob);
+
+// trigger download
+const a = document.createElement('a');
+a.href = url;
+a.download = 'filename';
+a.click();
+URL.revokeObjectURL(url);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Bytes (UIntArray8)</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const bytes = await response.bytes();
+const blob = new Blob([bytes]);
+const url = URL.createObjectURL(blob);
+
+// trigger download
+const a = document.createElement('a');
+a.href = url;
+a.download = 'filename';
+a.click();
+URL.revokeObjectURL(url);
+```
+
+</details>
+</blockquote>
+
+</details>
+</blockquote>
+
+</details>
+</blockquote>
+
+<details>
+<summary>Convert binary response to text</summary>
+
+<blockquote>
+<details>
+<summary>ReadableStream</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const stream = response.stream();
+const text = await new Response(stream).text();
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>ArrayBuffer</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const arrayBuffer = await response.arrayBuffer();
+const text = new TextDecoder().decode(arrayBuffer);
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Blob</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const blob = await response.blob();
+const text = await blob.text();
+```
+
+</details>
+</blockquote>
+
+<blockquote>
+<details>
+<summary>Bytes (UIntArray8)</summary>
+
+```ts
+const response = await client.openAiBatch.retrieveFileContent(...);
+
+const bytes = await response.bytes();
+const text = new TextDecoder().decode(bytes);
+```
+
+</details>
+</blockquote>
+
+</details>
+
 ## Pagination
 
 List endpoints are paginated. The SDK provides an iterator so that you can simply loop over the items:
@@ -134,23 +525,29 @@ List endpoints are paginated. The SDK provides an iterator so that you can simpl
 ```typescript
 import { RespanClient } from "";
 
-const client = new RespanClient({ token: "YOUR_TOKEN" });
-const pageableResponse = await client.logs.listSpans({
-    start_time: "start_time",
-    end_time: "end_time",
-    sort_by: "sort_by",
-    operator: "operator"
+const client = new RespanClient;
+const pageableResponse = await client.spans.listSpans({
+    Authorization: "Bearer sk_live_xxxxx",
+    sort_by: "-cost",
+    start_time: "2025-01-01T00:00:00Z",
+    end_time: "2025-01-31T23:59:59Z",
+    environment: "production",
+    include_fields: "customer_identifier,model,cost,latency",
+    operator: "AND"
 });
 for await (const item of pageableResponse) {
     console.log(item);
 }
 
 // Or you can manually iterate page-by-page
-let page = await client.logs.listSpans({
-    start_time: "start_time",
-    end_time: "end_time",
-    sort_by: "sort_by",
-    operator: "operator"
+let page = await client.spans.listSpans({
+    Authorization: "Bearer sk_live_xxxxx",
+    sort_by: "-cost",
+    start_time: "2025-01-01T00:00:00Z",
+    end_time: "2025-01-31T23:59:59Z",
+    environment: "production",
+    include_fields: "customer_identifier,model,cost,latency",
+    operator: "AND"
 });
 while (page.hasNextPage()) {
     page = page.getNextPage();
@@ -167,9 +564,9 @@ const response = page.response;
 This SDK supports direct imports of subpackage clients, which allows JavaScript bundlers to tree-shake and include only the imported subpackage code. This results in much smaller bundle sizes.
 
 ```typescript
-import { LogsClient } from 'Respan/logs';
+import { SpansClient } from 'Respan/spans';
 
-const client = new LogsClient({...});
+const client = new SpansClient({...});
 ```
 
 ### Additional Headers
@@ -186,7 +583,7 @@ const client = new RespanClient({
     }
 });
 
-const response = await client.textGeneration(..., {
+const response = await client.spans.createSpan(..., {
     headers: {
         'X-Custom-Header': 'custom value'
     }
@@ -198,7 +595,7 @@ const response = await client.textGeneration(..., {
 If you would like to send additional query string parameters as part of the request, use the `queryParams` request option.
 
 ```typescript
-const response = await client.textGeneration(..., {
+const response = await client.spans.createSpan(..., {
     queryParams: {
         'customQueryParamKey': 'custom query param value'
     }
@@ -220,7 +617,7 @@ A request is deemed retryable when any of the following HTTP status codes is ret
 Use the `maxRetries` request option to configure this behavior.
 
 ```typescript
-const response = await client.textGeneration(..., {
+const response = await client.spans.createSpan(..., {
     maxRetries: 0 // override maxRetries at the request level
 });
 ```
@@ -230,7 +627,7 @@ const response = await client.textGeneration(..., {
 The SDK defaults to a 60 second timeout. Use the `timeoutInSeconds` option to configure this behavior.
 
 ```typescript
-const response = await client.textGeneration(..., {
+const response = await client.spans.createSpan(..., {
     timeoutInSeconds: 30 // override timeout to 30s
 });
 ```
@@ -241,7 +638,7 @@ The SDK allows users to abort requests at any point by passing in an abort signa
 
 ```typescript
 const controller = new AbortController();
-const response = await client.textGeneration(..., {
+const response = await client.spans.createSpan(..., {
     abortSignal: controller.signal
 });
 controller.abort(); // aborts the request
@@ -253,7 +650,7 @@ The SDK provides access to raw response data, including headers, through the `.w
 The `.withRawResponse()` method returns a promise that results to an object with a `data` and a `rawResponse` property.
 
 ```typescript
-const { data, rawResponse } = await client.textGeneration(...).withRawResponse();
+const { data, rawResponse } = await client.spans.createSpan(...).withRawResponse();
 
 console.log(data);
 console.log(rawResponse.headers['X-My-Header']);

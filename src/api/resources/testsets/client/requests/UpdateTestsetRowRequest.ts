@@ -3,11 +3,9 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         testset_id: "testset_id",
- *         row_index: 1,
- *         body: {
- *             "key": "value"
- *         }
+ *         row_index: 1
  *     }
  */
 export interface UpdateTestsetRowRequest {
@@ -15,5 +13,8 @@ export interface UpdateTestsetRowRequest {
     testset_id: string;
     /** The index of the row to update. */
     row_index: number;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Updated row data keyed by column name. */
+    row_data?: Record<string, unknown>;
 }

@@ -7,69 +7,123 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("TemporaryApiKeysClient", () => {
     test("listApiKeys (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = [
+            {
+                id: "id",
+                name: "name",
+                prefix: "prefix",
+                is_test: true,
+                expiry_date: "2024-01-15T09:30:00Z",
+                max_usage: 1,
+                rate_limit: 1,
+                spending_limit: 1.1,
+                created_at: "2024-01-15T09:30:00Z",
+            },
+        ];
         server
             .mockEndpoint()
             .get("/api/temporary-keys/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
-        const response = await client.temporaryApiKeys.listApiKeys();
-        expect(response).toEqual({
-            key: "value",
+        const response = await client.temporaryApiKeys.listApiKeys({
+            Authorization: "Bearer sk_live_xxxxx",
         });
+        expect(response).toEqual([
+            {
+                id: "id",
+                name: "name",
+                prefix: "prefix",
+                is_test: true,
+                expiry_date: "2024-01-15T09:30:00Z",
+                max_usage: 1,
+                rate_limit: 1,
+                spending_limit: 1.1,
+                created_at: "2024-01-15T09:30:00Z",
+            },
+        ]);
     });
 
     test("listApiKeys (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/temporary-keys/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
             .build();
 
         await expect(async () => {
-            return await client.temporaryApiKeys.listApiKeys();
+            return await client.temporaryApiKeys.listApiKeys({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("createApiKey (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = {
+            id: "id",
+            name: "name",
+            prefix: "prefix",
+            is_test: true,
+            expiry_date: "2024-01-15T09:30:00Z",
+            max_usage: 1,
+            rate_limit: 1,
+            spending_limit: 1.1,
+            created_at: "2024-01-15T09:30:00Z",
+            api_key: "vcjRcdm8.5hSZiXrA698O6KAiWX5CJj8Zrbp0H6gV",
+            key_usage: 0,
+        };
         server
             .mockEndpoint()
             .post("/api/temporary-keys/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
-        const response = await client.temporaryApiKeys.createApiKey();
+        const response = await client.temporaryApiKeys.createApiKey({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
         expect(response).toEqual({
-            key: "value",
+            id: "id",
+            name: "name",
+            prefix: "prefix",
+            is_test: true,
+            expiry_date: "2024-01-15T09:30:00Z",
+            max_usage: 1,
+            rate_limit: 1,
+            spending_limit: 1.1,
+            created_at: "2024-01-15T09:30:00Z",
+            api_key: "vcjRcdm8.5hSZiXrA698O6KAiWX5CJj8Zrbp0H6gV",
+            key_usage: 0,
         });
     });
 
     test("createApiKey (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/temporary-keys/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -77,39 +131,62 @@ describe("TemporaryApiKeysClient", () => {
             .build();
 
         await expect(async () => {
-            return await client.temporaryApiKeys.createApiKey();
+            return await client.temporaryApiKeys.createApiKey({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("retrieveApiKey (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = {
+            id: "id",
+            name: "name",
+            prefix: "prefix",
+            is_test: true,
+            expiry_date: "2024-01-15T09:30:00Z",
+            max_usage: 1,
+            rate_limit: 1,
+            spending_limit: 1.1,
+            created_at: "2024-01-15T09:30:00Z",
+        };
         server
             .mockEndpoint()
             .get("/api/temporary-keys/id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.temporaryApiKeys.retrieveApiKey({
+            Authorization: "Bearer sk_live_xxxxx",
             id: "id",
         });
         expect(response).toEqual({
-            key: "value",
+            id: "id",
+            name: "name",
+            prefix: "prefix",
+            is_test: true,
+            expiry_date: "2024-01-15T09:30:00Z",
+            max_usage: 1,
+            rate_limit: 1,
+            spending_limit: 1.1,
+            created_at: "2024-01-15T09:30:00Z",
         });
     });
 
     test("retrieveApiKey (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/temporary-keys/id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -117,18 +194,48 @@ describe("TemporaryApiKeysClient", () => {
 
         await expect(async () => {
             return await client.temporaryApiKeys.retrieveApiKey({
+                Authorization: "authorization",
                 id: "id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrieveApiKey (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/temporary-keys/id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.temporaryApiKeys.retrieveApiKey({
+                Authorization: "authorization",
+                id: "id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("deleteApiKey (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/temporary-keys/id/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/temporary-keys/id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.temporaryApiKeys.deleteApiKey({
+            Authorization: "Bearer sk_live_xxxxx",
             id: "id",
         });
         expect(response).toEqual(undefined);
@@ -136,12 +243,13 @@ describe("TemporaryApiKeysClient", () => {
 
     test("deleteApiKey (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/temporary-keys/id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -149,19 +257,53 @@ describe("TemporaryApiKeysClient", () => {
 
         await expect(async () => {
             return await client.temporaryApiKeys.deleteApiKey({
+                Authorization: "authorization",
                 id: "id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
-    test("updateApiKey (1)", async () => {
+    test("deleteApiKey (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = {};
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
+            .delete("/api/temporary-keys/id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.temporaryApiKeys.deleteApiKey({
+                Authorization: "authorization",
+                id: "id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("updateApiKey (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            id: "id",
+            name: "name",
+            prefix: "prefix",
+            is_test: true,
+            expiry_date: "2024-01-15T09:30:00Z",
+            max_usage: 1,
+            rate_limit: 1,
+            spending_limit: 1.1,
+            created_at: "2024-01-15T09:30:00Z",
+        };
+        server
+            .mockEndpoint()
             .patch("/api/temporary-keys/id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -169,21 +311,31 @@ describe("TemporaryApiKeysClient", () => {
             .build();
 
         const response = await client.temporaryApiKeys.updateApiKey({
+            Authorization: "Bearer sk_live_xxxxx",
             id: "id",
         });
         expect(response).toEqual({
-            key: "value",
+            id: "id",
+            name: "name",
+            prefix: "prefix",
+            is_test: true,
+            expiry_date: "2024-01-15T09:30:00Z",
+            max_usage: 1,
+            rate_limit: 1,
+            spending_limit: 1.1,
+            created_at: "2024-01-15T09:30:00Z",
         });
     });
 
     test("updateApiKey (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/temporary-keys/id/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -192,8 +344,32 @@ describe("TemporaryApiKeysClient", () => {
 
         await expect(async () => {
             return await client.temporaryApiKeys.updateApiKey({
+                Authorization: "authorization",
                 id: "id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("updateApiKey (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/temporary-keys/id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.temporaryApiKeys.updateApiKey({
+                Authorization: "authorization",
+                id: "id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
     });
 });

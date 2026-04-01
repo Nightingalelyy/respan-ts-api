@@ -3,24 +3,38 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         customer_identifier: "customer_identifier"
  *     }
  */
 export interface UpdateUserRequest {
     /** Your unique identifier for this customer. */
     customer_identifier: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Customer email address. */
     email?: string;
     /** Customer display name. */
     name?: string;
-    /** Custom metadata associated with this customer (optional). */
+    /** Custom key-value metadata. */
     metadata?: Record<string, unknown>;
-    /** Budget for the current period in USD. Set to null to remove the budget limit. */
+    /** Spending budget per period in USD. */
     period_budget?: number;
-    /** Budget renewal period. Options: daily, weekly, monthly. */
-    budget_duration?: string;
-    /** Total all-time budget limit across all periods (optional). */
+    /** Budget reset period. */
+    budget_duration?: UpdateUserRequest.BudgetDuration;
+    /** Total lifetime spending budget in USD. */
     total_budget?: number;
-    /** Markup percentage applied to this customer's usage (optional). */
+    /** Markup percentage applied to costs for this customer. */
     markup_percentage?: number;
+}
+
+export namespace UpdateUserRequest {
+    /** Budget reset period. */
+    export const BudgetDuration = {
+        Daily: "daily",
+        Weekly: "weekly",
+        Monthly: "monthly",
+        Yearly: "yearly",
+    } as const;
+    export type BudgetDuration = (typeof BudgetDuration)[keyof typeof BudgetDuration];
 }

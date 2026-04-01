@@ -5,14 +5,115 @@ import { RespanClient } from "../../src/Client";
 import { mockServerPool } from "../mock-server/MockServerPool";
 
 describe("TracesClient", () => {
-    test("list (1)", async () => {
+    test("ingestTracesViaOtlp (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { resourceSpans: [{}] };
+        const rawResponseBody = { partialSuccess: { rejectedSpans: 0, errorMessage: "" } };
+        server
+            .mockEndpoint()
+            .post("/api/v2/traces")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.traces.ingestTracesViaOtlp({
+            Authorization: "Bearer sk_live_xxxxx",
+            resourceSpans: [{}],
+        });
+        expect(response).toEqual({
+            partialSuccess: {
+                rejectedSpans: 0,
+                errorMessage: "",
+            },
+        });
+    });
+
+    test("ingestTracesViaOtlp (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { resourceSpans: [{}, {}] };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
+            .post("/api/v2/traces")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.ingestTracesViaOtlp({
+                Authorization: "authorization",
+                resourceSpans: [{}, {}],
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("ingestTracesViaOtlp (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { resourceSpans: [{}, {}] };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/v2/traces")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.ingestTracesViaOtlp({
+                Authorization: "authorization",
+                resourceSpans: [{}, {}],
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("list (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            count: 150,
+            next: "https://api.respan.ai/api/traces/list/?page=2",
+            previous: "previous",
+            results: [
+                {
+                    trace_unique_id: "trace_unique_id",
+                    start_time: "2024-01-15T09:30:00Z",
+                    end_time: "2024-01-15T09:30:00Z",
+                    duration: 1.1,
+                    span_count: 1,
+                    llm_call_count: 1,
+                    total_prompt_tokens: 1,
+                    total_completion_tokens: 1,
+                    total_tokens: 1,
+                    total_cost: 1.1,
+                    error_count: 1,
+                    input: { key: "value" },
+                    output: { key: "value" },
+                    metadata: { key: "value" },
+                    customer_identifier: "customer_identifier",
+                    environment: "environment",
+                    trace_group_identifier: "trace_group_identifier",
+                    name: "name",
+                    model: "model",
+                },
+            ],
+        };
+        server
+            .mockEndpoint()
             .post("/api/traces/list/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -20,21 +121,79 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.list({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            sort_by: "-total_cost",
+            start_time: "2025-01-01T00:00:00Z",
+            end_time: "2025-01-31T23:59:59Z",
+            environment: "production",
         });
         expect(response).toEqual({
-            key: "value",
+            count: 150,
+            next: "https://api.respan.ai/api/traces/list/?page=2",
+            previous: "previous",
+            results: [
+                {
+                    trace_unique_id: "trace_unique_id",
+                    start_time: "2024-01-15T09:30:00Z",
+                    end_time: "2024-01-15T09:30:00Z",
+                    duration: 1.1,
+                    span_count: 1,
+                    llm_call_count: 1,
+                    total_prompt_tokens: 1,
+                    total_completion_tokens: 1,
+                    total_tokens: 1,
+                    total_cost: 1.1,
+                    error_count: 1,
+                    input: {
+                        key: "value",
+                    },
+                    output: {
+                        key: "value",
+                    },
+                    metadata: {
+                        key: "value",
+                    },
+                    customer_identifier: "customer_identifier",
+                    environment: "environment",
+                    trace_group_identifier: "trace_group_identifier",
+                    name: "name",
+                    model: "model",
+                },
+            ],
         });
     });
 
     test("list (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/traces/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.list({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("list (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/traces/list/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -43,28 +202,73 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.list({
-                string: {
-                    key: "value",
-                },
+                Authorization: "authorization",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("list (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/traces/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.list({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("list (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/traces/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.list({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
     test("retrieveTrace (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/traces/trace_unique_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.traces.retrieveTrace({
+            Authorization: "Bearer sk_live_xxxxx",
             trace_unique_id: "trace_unique_id",
+            environment: "production",
         });
         expect(response).toEqual({
             key: "value",
@@ -73,12 +277,35 @@ describe("TracesClient", () => {
 
     test("retrieveTrace (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.retrieveTrace({
+                Authorization: "authorization",
+                trace_unique_id: "trace_unique_id",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("retrieveTrace (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -86,18 +313,92 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.retrieveTrace({
+                Authorization: "authorization",
                 trace_unique_id: "trace_unique_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrieveTrace (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.retrieveTrace({
+                Authorization: "authorization",
+                trace_unique_id: "trace_unique_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("retrieveTrace (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.retrieveTrace({
+                Authorization: "authorization",
+                trace_unique_id: "trace_unique_id",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("retrieveTrace (6)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.retrieveTrace({
+                Authorization: "authorization",
+                trace_unique_id: "trace_unique_id",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
     test("deleteTrace (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/traces/trace_unique_id/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/traces/trace_unique_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.traces.deleteTrace({
+            Authorization: "Bearer sk_live_xxxxx",
             trace_unique_id: "trace_unique_id",
         });
         expect(response).toEqual(undefined);
@@ -105,12 +406,13 @@ describe("TracesClient", () => {
 
     test("deleteTrace (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -118,19 +420,49 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.deleteTrace({
+                Authorization: "authorization",
                 trace_unique_id: "trace_unique_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
-    test("retrieveTracesSummary (1)", async () => {
+    test("deleteTrace (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
+            .delete("/api/traces/trace_unique_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.deleteTrace({
+                Authorization: "authorization",
+                trace_unique_id: "trace_unique_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("retrieveTracesSummary (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            total_cost: 25.3,
+            total_tokens: 300000,
+            total_traces: 512,
+            average_latency: 2.5,
+            error_count: 8,
+        };
+        server
+            .mockEndpoint()
             .post("/clickhouse/traces/summary/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -138,21 +470,51 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.retrieveTracesSummary({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            start_time: "2025-01-01T00:00:00Z",
+            end_time: "2025-01-31T23:59:59Z",
+            environment: "production",
         });
         expect(response).toEqual({
-            key: "value",
+            total_cost: 25.3,
+            total_tokens: 300000,
+            total_traces: 512,
+            average_latency: 2.5,
+            error_count: 8,
         });
     });
 
     test("retrieveTracesSummary (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/clickhouse/traces/summary/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.retrieveTracesSummary({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("retrieveTracesSummary (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/clickhouse/traces/summary/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -161,21 +523,70 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.retrieveTracesSummary({
-                string: {
-                    key: "value",
-                },
+                Authorization: "authorization",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrieveTracesSummary (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/clickhouse/traces/summary/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.retrieveTracesSummary({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("retrieveTracesSummary (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/clickhouse/traces/summary/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.retrieveTracesSummary({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
     test("bulkDeleteTraces (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { filters: { key: "value" } };
-        const rawResponseBody = { filters: { customer_identifier: { operator: "=", value: ["user@example.com"] } } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {
+            filters: {
+                customer_identifier: { operator: "", value: ["user_123"] },
+                model: { operator: "", value: ["gpt-4o"] },
+                cost: { operator: "gte", value: [0.01] },
+            },
+        };
+        const rawResponseBody = { deleted_count: 42 };
         server
             .mockEndpoint()
             .post("/api/traces/bulk-delete/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -183,28 +594,59 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.bulkDeleteTraces({
+            Authorization: "Bearer sk_live_xxxxx",
             filters: {
-                key: "value",
+                customer_identifier: {
+                    operator: "",
+                    value: ["user_123"],
+                },
+                model: {
+                    operator: "",
+                    value: ["gpt-4o"],
+                },
+                cost: {
+                    operator: "gte",
+                    value: [0.01],
+                },
             },
         });
         expect(response).toEqual({
-            filters: {
-                customer_identifier: {
-                    operator: "=",
-                    value: ["user@example.com"],
-                },
-            },
+            deleted_count: 42,
         });
     });
 
     test("bulkDeleteTraces (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { filters: { filters: { key: "value" } } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { filters: {} };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/traces/bulk-delete/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.bulkDeleteTraces({
+                Authorization: "authorization",
+                filters: {},
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("bulkDeleteTraces (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { filters: {} };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/traces/bulk-delete/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -213,19 +655,62 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.bulkDeleteTraces({
-                filters: {
-                    filters: {
-                        key: "value",
-                    },
-                },
+                Authorization: "authorization",
+                filters: {},
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("bulkDeleteTraces (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { filters: {} };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/traces/bulk-delete/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.bulkDeleteTraces({
+                Authorization: "authorization",
+                filters: {},
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("bulkDeleteTraces (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { filters: {} };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/traces/bulk-delete/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.bulkDeleteTraces({
+                Authorization: "authorization",
+                filters: {},
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
     test("ingestTracesFromLogs (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = [{ trace_unique_id: "trace_abc123", span_unique_id: "span_001" }];
         const rawResponseBody = {
             status: "ok",
             ingested_spans: 2,
@@ -236,6 +721,7 @@ describe("TracesClient", () => {
         server
             .mockEndpoint()
             .post("/api/v1/traces/ingest")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -243,7 +729,13 @@ describe("TracesClient", () => {
             .build();
 
         const response = await client.traces.ingestTracesFromLogs({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: [
+                {
+                    trace_unique_id: "trace_abc123",
+                    span_unique_id: "span_001",
+                },
+            ],
         });
         expect(response).toEqual({
             status: "ok",
@@ -256,12 +748,51 @@ describe("TracesClient", () => {
 
     test("ingestTracesFromLogs (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = [
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+        ];
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/v1/traces/ingest")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.ingestTracesFromLogs({
+                Authorization: "authorization",
+                body: [
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                ],
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("ingestTracesFromLogs (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = [
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+        ];
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/v1/traces/ingest")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -270,53 +801,88 @@ describe("TracesClient", () => {
 
         await expect(async () => {
             return await client.traces.ingestTracesFromLogs({
-                string: {
-                    key: "value",
-                },
+                Authorization: "authorization",
+                body: [
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                ],
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
-    test("ingestTracesViaOtlp (1)", async () => {
+    test("ingestTracesFromLogs (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { resourceSpans: ["resourceSpans"] };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = [
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+        ];
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .post("/api/v2/traces")
+            .post("/api/v1/traces/ingest")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
-            .statusCode(200)
-            .jsonBody(rawResponseBody)
-            .build();
-
-        const response = await client.traces.ingestTracesViaOtlp({
-            resourceSpans: ["resourceSpans"],
-        });
-        expect(response).toEqual({
-            key: "value",
-        });
-    });
-
-    test("ingestTracesViaOtlp (2)", async () => {
-        const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { resourceSpans: ["resourceSpans", "resourceSpans"] };
-        const rawResponseBody = { key: "value" };
-        server
-            .mockEndpoint()
-            .post("/api/v2/traces")
-            .jsonBody(rawRequestBody)
-            .respondWith()
-            .statusCode(401)
+            .statusCode(429)
             .jsonBody(rawResponseBody)
             .build();
 
         await expect(async () => {
-            return await client.traces.ingestTracesViaOtlp({
-                resourceSpans: ["resourceSpans", "resourceSpans"],
+            return await client.traces.ingestTracesFromLogs({
+                Authorization: "authorization",
+                body: [
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                ],
             });
-        }).rejects.toThrow(Respan.UnauthorizedError);
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("ingestTracesFromLogs (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = [
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+            { trace_unique_id: "trace_unique_id", span_unique_id: "span_unique_id" },
+        ];
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/v1/traces/ingest")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.traces.ingestTracesFromLogs({
+                Authorization: "authorization",
+                body: [
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                    {
+                        trace_unique_id: "trace_unique_id",
+                        span_unique_id: "span_unique_id",
+                    },
+                ],
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
     });
 });

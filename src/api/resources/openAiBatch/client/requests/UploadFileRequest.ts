@@ -6,12 +6,24 @@ import type * as core from "../../../../../core/index.js";
  * @example
  *     {
  *         file: fs.createReadStream("/path/to/your/file"),
- *         purpose: "purpose"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         purpose: "batch"
  *     }
  */
 export interface UploadFileRequest {
-    /** The file to upload. Must be a valid JSONL (JSON Lines) file for batch processing. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** The JSONL file to upload. */
     file: core.file.Uploadable;
-    /** The intended purpose of the file. For batch jobs, use "batch". Supported values: - "batch" - For use with the Batch API */
-    purpose: string;
+    /** Intended purpose of the file. */
+    purpose: UploadFileRequest.Purpose;
+}
+
+export namespace UploadFileRequest {
+    /** Intended purpose of the file. */
+    export const Purpose = {
+        Batch: "batch",
+        FineTune: "fine-tune",
+    } as const;
+    export type Purpose = (typeof Purpose)[keyof typeof Purpose];
 }

@@ -5,202 +5,27 @@ import { RespanClient } from "../../src/Client";
 import { mockServerPool } from "../mock-server/MockServerPool";
 
 describe("EvaluatorsClient", () => {
-    test("listEvaluators (1)", async () => {
-        const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-
-        const rawResponseBody = {
-            results: [
-                {
-                    id: "0f4325f9-55ef-4c20-8abe-376694419947",
-                    name: "Response Quality Evaluator",
-                    evaluator_slug: "response_quality_v1",
-                    type: "llm",
-                    score_value_type: "numerical",
-                    eval_class: "",
-                    description: "Evaluates response quality on a 1-5 scale",
-                    created_by: { first_name: "Respan", last_name: "Team", email: "admin@respan.ai" },
-                    updated_by: { first_name: "Respan", last_name: "Team", email: "admin@respan.ai" },
-                    created_at: "2025-09-11T09:43:55.858321Z",
-                    updated_at: "2025-09-11T09:43:55.858331Z",
-                    custom_required_fields: ["custom_required_fields"],
-                    starred: false,
-                    organization: 2,
-                    tags: ["tags"],
-                },
-                {
-                    id: "cat-eval-123",
-                    name: "Content Quality Assessment",
-                    evaluator_slug: "content_quality_categorical",
-                    type: "human",
-                    score_value_type: "categorical",
-                    eval_class: "",
-                    description: "Human assessment of content quality with predefined categories",
-                    created_by: { first_name: "Respan", last_name: "Team", email: "admin@respan.ai" },
-                    updated_by: { first_name: "Respan", last_name: "Team", email: "admin@respan.ai" },
-                    created_at: "2025-09-11T09:44:00.000000Z",
-                    updated_at: "2025-09-11T09:44:00.000000Z",
-                    custom_required_fields: ["custom_required_fields"],
-                    categorical_choices: [
-                        { name: "Excellent", value: 5 },
-                        { name: "Good", value: 4 },
-                        { name: "Average", value: 3 },
-                        { name: "Poor", value: 2 },
-                        { name: "Very Poor", value: 1 },
-                    ],
-                    starred: false,
-                    organization: 2,
-                    tags: ["tags"],
-                },
-                {
-                    id: "bool-eval-456",
-                    name: "Response Length Checker",
-                    evaluator_slug: "length_checker_boolean",
-                    type: "code",
-                    score_value_type: "boolean",
-                    eval_class: "",
-                    description: "Checks if response meets minimum length requirement",
-                    created_by: { first_name: "Respan", last_name: "Team", email: "admin@respan.ai" },
-                    updated_by: { first_name: "Respan", last_name: "Team", email: "admin@respan.ai" },
-                    created_at: "2025-09-11T09:45:00.000000Z",
-                    updated_at: "2025-09-11T09:45:00.000000Z",
-                    custom_required_fields: ["custom_required_fields"],
-                    categorical_choices: [{}],
-                    starred: false,
-                    organization: 2,
-                    tags: ["automation", "validation"],
-                },
-            ],
-            count: 3,
-        };
-        server.mockEndpoint().get("/api/evaluators/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
-
-        const response = await client.evaluators.listEvaluators();
-        expect(response).toEqual({
-            results: [
-                {
-                    id: "0f4325f9-55ef-4c20-8abe-376694419947",
-                    name: "Response Quality Evaluator",
-                    evaluator_slug: "response_quality_v1",
-                    type: "llm",
-                    score_value_type: "numerical",
-                    eval_class: "",
-                    description: "Evaluates response quality on a 1-5 scale",
-                    created_by: {
-                        first_name: "Respan",
-                        last_name: "Team",
-                        email: "admin@respan.ai",
-                    },
-                    updated_by: {
-                        first_name: "Respan",
-                        last_name: "Team",
-                        email: "admin@respan.ai",
-                    },
-                    created_at: "2025-09-11T09:43:55.858321Z",
-                    updated_at: "2025-09-11T09:43:55.858331Z",
-                    custom_required_fields: ["custom_required_fields"],
-                    starred: false,
-                    organization: 2,
-                    tags: ["tags"],
-                },
-                {
-                    id: "cat-eval-123",
-                    name: "Content Quality Assessment",
-                    evaluator_slug: "content_quality_categorical",
-                    type: "human",
-                    score_value_type: "categorical",
-                    eval_class: "",
-                    description: "Human assessment of content quality with predefined categories",
-                    created_by: {
-                        first_name: "Respan",
-                        last_name: "Team",
-                        email: "admin@respan.ai",
-                    },
-                    updated_by: {
-                        first_name: "Respan",
-                        last_name: "Team",
-                        email: "admin@respan.ai",
-                    },
-                    created_at: "2025-09-11T09:44:00.000000Z",
-                    updated_at: "2025-09-11T09:44:00.000000Z",
-                    custom_required_fields: ["custom_required_fields"],
-                    categorical_choices: [
-                        {
-                            name: "Excellent",
-                            value: 5,
-                        },
-                        {
-                            name: "Good",
-                            value: 4,
-                        },
-                        {
-                            name: "Average",
-                            value: 3,
-                        },
-                        {
-                            name: "Poor",
-                            value: 2,
-                        },
-                        {
-                            name: "Very Poor",
-                            value: 1,
-                        },
-                    ],
-                    starred: false,
-                    organization: 2,
-                    tags: ["tags"],
-                },
-                {
-                    id: "bool-eval-456",
-                    name: "Response Length Checker",
-                    evaluator_slug: "length_checker_boolean",
-                    type: "code",
-                    score_value_type: "boolean",
-                    eval_class: "",
-                    description: "Checks if response meets minimum length requirement",
-                    created_by: {
-                        first_name: "Respan",
-                        last_name: "Team",
-                        email: "admin@respan.ai",
-                    },
-                    updated_by: {
-                        first_name: "Respan",
-                        last_name: "Team",
-                        email: "admin@respan.ai",
-                    },
-                    created_at: "2025-09-11T09:45:00.000000Z",
-                    updated_at: "2025-09-11T09:45:00.000000Z",
-                    custom_required_fields: ["custom_required_fields"],
-                    categorical_choices: [{}],
-                    starred: false,
-                    organization: 2,
-                    tags: ["automation", "validation"],
-                },
-            ],
-            count: 3,
-        });
-    });
-
-    test("listEvaluators (2)", async () => {
-        const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-
-        const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/evaluators/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
-
-        await expect(async () => {
-            return await client.evaluators.listEvaluators();
-        }).rejects.toThrow(Respan.UnauthorizedError);
-    });
-
     test("createEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
-        const rawResponseBody = {};
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { name: "Response Quality", type: "llm", score_value_type: "numerical" };
+        const rawResponseBody = {
+            id: "id",
+            name: "name",
+            type: "type",
+            score_value_type: "score_value_type",
+            evaluator_slug: "evaluator_slug",
+            description: "description",
+            score_config: { key: "value" },
+            llm_config: { key: "value" },
+            code_config: { key: "value" },
+            passing_conditions: { key: "value" },
+            created_at: "2024-01-15T09:30:00Z",
+        };
         server
             .mockEndpoint()
             .post("/api/evaluators/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -208,19 +33,43 @@ describe("EvaluatorsClient", () => {
             .build();
 
         const response = await client.evaluators.createEvaluator({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            name: "Response Quality",
+            type: "llm",
+            score_value_type: "numerical",
         });
-        expect(response).toEqual({});
+        expect(response).toEqual({
+            id: "id",
+            name: "name",
+            type: "type",
+            score_value_type: "score_value_type",
+            evaluator_slug: "evaluator_slug",
+            description: "description",
+            score_config: {
+                key: "value",
+            },
+            llm_config: {
+                key: "value",
+            },
+            code_config: {
+                key: "value",
+            },
+            passing_conditions: {
+                key: "value",
+            },
+            created_at: "2024-01-15T09:30:00Z",
+        });
     });
 
     test("createEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { name: "name", type: "llm", score_value_type: "numerical" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/evaluators/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -229,16 +78,17 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.createEvaluator({
-                string: {
-                    key: "value",
-                },
+                Authorization: "authorization",
+                name: "name",
+                type: "llm",
+                score_value_type: "numerical",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("retrieveEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = {
             id: "0f4325f9-55ef-4c20-8abe-376694419947",
@@ -279,12 +129,14 @@ describe("EvaluatorsClient", () => {
         server
             .mockEndpoint()
             .get("/api/evaluators/evaluator_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.evaluators.retrieveEvaluator({
+            Authorization: "Bearer sk_live_xxxxx",
             evaluator_id: "evaluator_id",
         });
         expect(response).toEqual({
@@ -355,12 +207,13 @@ describe("EvaluatorsClient", () => {
 
     test("retrieveEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/evaluators/evaluator_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -368,6 +221,7 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.retrieveEvaluator({
+                Authorization: "authorization",
                 evaluator_id: "evaluator_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -375,33 +229,32 @@ describe("EvaluatorsClient", () => {
 
     test("deleteEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { detail: "Not found." };
         server
             .mockEndpoint()
             .delete("/api/evaluators/evaluator_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
-            .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.evaluators.deleteEvaluator({
+            Authorization: "Bearer sk_live_xxxxx",
             evaluator_id: "evaluator_id",
         });
-        expect(response).toEqual({
-            detail: "Not found.",
-        });
+        expect(response).toEqual(undefined);
     });
 
     test("deleteEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/evaluators/evaluator_id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -409,15 +262,38 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.deleteEvaluator({
+                Authorization: "authorization",
                 evaluator_id: "evaluator_id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("deleteEvaluator (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/api/evaluators/evaluator_id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.evaluators.deleteEvaluator({
+                Authorization: "authorization",
+                evaluator_id: "evaluator_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("updateEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = {
             id: "0f4325f9-55ef-4c20-8abe-376694419947",
             name: "Enhanced Response Quality Evaluator",
@@ -448,6 +324,7 @@ describe("EvaluatorsClient", () => {
         server
             .mockEndpoint()
             .patch("/api/evaluators/evaluator_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -455,10 +332,8 @@ describe("EvaluatorsClient", () => {
             .build();
 
         const response = await client.evaluators.updateEvaluator({
+            Authorization: "Bearer sk_live_xxxxx",
             evaluator_id: "evaluator_id",
-            body: {
-                key: "value",
-            },
         });
         expect(response).toEqual({
             id: "0f4325f9-55ef-4c20-8abe-376694419947",
@@ -502,12 +377,13 @@ describe("EvaluatorsClient", () => {
 
     test("updateEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/evaluators/evaluator_id/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -516,24 +392,21 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.updateEvaluator({
+                Authorization: "authorization",
                 evaluator_id: "evaluator_id",
-                body: {
-                    string: {
-                        key: "value",
-                    },
-                },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("runEvaluator (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { inputs: { llm_input: "", llm_output: "" } };
         server
             .mockEndpoint()
             .post("/api/evaluators/evaluator_id/run/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -541,10 +414,8 @@ describe("EvaluatorsClient", () => {
             .build();
 
         const response = await client.evaluators.runEvaluator({
+            Authorization: "Bearer sk_live_xxxxx",
             evaluator_id: "evaluator_id",
-            body: {
-                key: "value",
-            },
         });
         expect(response).toEqual({
             inputs: {
@@ -556,12 +427,13 @@ describe("EvaluatorsClient", () => {
 
     test("runEvaluator (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/evaluators/evaluator_id/run/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -570,12 +442,69 @@ describe("EvaluatorsClient", () => {
 
         await expect(async () => {
             return await client.evaluators.runEvaluator({
+                Authorization: "authorization",
                 evaluator_id: "evaluator_id",
-                body: {
-                    string: {
-                        key: "value",
-                    },
-                },
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("listEvaluators (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = [
+            {
+                id: "id",
+                name: "name",
+                type: "type",
+                score_value_type: "score_value_type",
+                evaluator_slug: "evaluator_slug",
+                description: "description",
+            },
+        ];
+        server
+            .mockEndpoint()
+            .post("/api/evaluators/list/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.evaluators.listEvaluators({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
+        expect(response).toEqual([
+            {
+                id: "id",
+                name: "name",
+                type: "type",
+                score_value_type: "score_value_type",
+                evaluator_slug: "evaluator_slug",
+                description: "description",
+            },
+        ]);
+    });
+
+    test("listEvaluators (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/evaluators/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.evaluators.listEvaluators({
+                Authorization: "authorization",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });

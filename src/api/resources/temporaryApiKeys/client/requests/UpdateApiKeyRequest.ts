@@ -3,18 +3,21 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         id: "id"
  *     }
  */
 export interface UpdateApiKeyRequest {
     /** The ID of the temporary API key to update. */
     id: string;
-    /** The name of the temporary API key. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Key name. */
     name?: string;
-    /** The expiry date of the temporary API key. */
+    /** Expiry date (ISO 8601). */
     expiry_date?: string;
-    /** Is this a test key or a prod key */
+    /** Test or production key. */
     is_test?: boolean;
-    /** The prefix of the temporary API key. */
+    /** Key prefix. */
     prefix?: string;
 }

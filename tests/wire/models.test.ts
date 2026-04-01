@@ -7,66 +7,179 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("ModelsClient", () => {
     test("listModels (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/models/public").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        const rawResponseBody = [
+            {
+                model_name: "gpt-3.5-turbo",
+                max_context_window: 4096,
+                input_cost: 0.5,
+                output_cost: 0.1,
+                rate_limit: 30000,
+                provider: {
+                    provider_name: "OpenAI",
+                    provider_id: "openai",
+                    moderation: "Filtered",
+                    credential_fields: ["api_key"],
+                },
+            },
+        ];
+        server
+            .mockEndpoint()
+            .get("/api/models/public")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
-        const response = await client.models.listModels();
-        expect(response).toEqual({
-            key: "value",
+        const response = await client.models.listModels({
+            Authorization: "Bearer sk_live_xxxxx",
         });
+        expect(response).toEqual([
+            {
+                model_name: "gpt-3.5-turbo",
+                max_context_window: 4096,
+                input_cost: 0.5,
+                output_cost: 0.1,
+                rate_limit: 30000,
+                provider: {
+                    provider_name: "OpenAI",
+                    provider_id: "openai",
+                    moderation: "Filtered",
+                    credential_fields: ["api_key"],
+                },
+            },
+        ]);
     });
 
     test("listModels (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/models/public").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/models/public")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
-            return await client.models.listModels();
+            return await client.models.listModels({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("listCustomModels (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/models/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        const rawResponseBody = [
+            {
+                id: "id",
+                model_name: "model_name",
+                display_name: "display_name",
+                base_model_name: "base_model_name",
+                affiliation_category: "respan",
+                input_cost: 1.1,
+                output_cost: 1.1,
+                cache_hit_input_cost: 1.1,
+                cache_creation_input_cost: 1.1,
+                max_context_window: 1,
+                streaming_support: 1,
+                function_call: 1,
+                image_support: 1,
+                source: "db",
+                provider: { id: "id", provider_id: "provider_id", provider_name: "provider_name" },
+            },
+        ];
+        server
+            .mockEndpoint()
+            .get("/api/models/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
-        const response = await client.models.listCustomModels();
-        expect(response).toEqual({
-            key: "value",
+        const response = await client.models.listCustomModels({
+            Authorization: "Bearer sk_live_xxxxx",
         });
+        expect(response).toEqual([
+            {
+                id: "id",
+                model_name: "model_name",
+                display_name: "display_name",
+                base_model_name: "base_model_name",
+                affiliation_category: "respan",
+                input_cost: 1.1,
+                output_cost: 1.1,
+                cache_hit_input_cost: 1.1,
+                cache_creation_input_cost: 1.1,
+                max_context_window: 1,
+                streaming_support: 1,
+                function_call: 1,
+                image_support: 1,
+                source: "db",
+                provider: {
+                    id: "id",
+                    provider_id: "provider_id",
+                    provider_name: "provider_name",
+                },
+            },
+        ]);
     });
 
     test("listCustomModels (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/models/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/models/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
-            return await client.models.listCustomModels();
+            return await client.models.listCustomModels({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("createCustomModel (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { model_name: "model_name" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { model_name: "my-custom-gpt-4" };
         const rawResponseBody = {
-            supported_params_override: {
-                temperature: { name: "temperature", type: "number", default: 0.7, min: 0, max: 1.5 },
-            },
+            id: "id",
+            model_name: "model_name",
+            display_name: "display_name",
+            base_model_name: "base_model_name",
+            affiliation_category: "respan",
+            input_cost: 1.1,
+            output_cost: 1.1,
+            cache_hit_input_cost: 1.1,
+            cache_creation_input_cost: 1.1,
+            max_context_window: 1,
+            streaming_support: 1,
+            function_call: 1,
+            image_support: 1,
+            source: "db",
+            provider: { id: "id", provider_id: "provider_id", provider_name: "provider_name" },
         };
         server
             .mockEndpoint()
             .post("/api/models/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -74,29 +187,64 @@ describe("ModelsClient", () => {
             .build();
 
         const response = await client.models.createCustomModel({
-            model_name: "model_name",
+            Authorization: "Bearer sk_live_xxxxx",
+            model_name: "my-custom-gpt-4",
         });
         expect(response).toEqual({
-            supported_params_override: {
-                temperature: {
-                    name: "temperature",
-                    type: "number",
-                    default: 0.7,
-                    min: 0,
-                    max: 1.5,
-                },
+            id: "id",
+            model_name: "model_name",
+            display_name: "display_name",
+            base_model_name: "base_model_name",
+            affiliation_category: "respan",
+            input_cost: 1.1,
+            output_cost: 1.1,
+            cache_hit_input_cost: 1.1,
+            cache_creation_input_cost: 1.1,
+            max_context_window: 1,
+            streaming_support: 1,
+            function_call: 1,
+            image_support: 1,
+            source: "db",
+            provider: {
+                id: "id",
+                provider_id: "provider_id",
+                provider_name: "provider_name",
             },
         });
     });
 
     test("createCustomModel (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { model_name: "model_name" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/models/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.models.createCustomModel({
+                Authorization: "authorization",
+                model_name: "model_name",
+            });
+        }).rejects.toThrow(Respan.BadRequestError);
+    });
+
+    test("createCustomModel (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { model_name: "model_name" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/models/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -105,6 +253,7 @@ describe("ModelsClient", () => {
 
         await expect(async () => {
             return await client.models.createCustomModel({
+                Authorization: "authorization",
                 model_name: "model_name",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
@@ -112,33 +261,70 @@ describe("ModelsClient", () => {
 
     test("retrieveCustomModel (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = {
+            id: "id",
+            model_name: "model_name",
+            display_name: "display_name",
+            base_model_name: "base_model_name",
+            affiliation_category: "respan",
+            input_cost: 1.1,
+            output_cost: 1.1,
+            cache_hit_input_cost: 1.1,
+            cache_creation_input_cost: 1.1,
+            max_context_window: 1,
+            streaming_support: 1,
+            function_call: 1,
+            image_support: 1,
+            source: "db",
+            provider: { id: "id", provider_id: "provider_id", provider_name: "provider_name" },
+        };
         server
             .mockEndpoint()
             .get("/api/models/model_name/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.models.retrieveCustomModel({
+            Authorization: "Bearer sk_live_xxxxx",
             model_name: "model_name",
         });
         expect(response).toEqual({
-            key: "value",
+            id: "id",
+            model_name: "model_name",
+            display_name: "display_name",
+            base_model_name: "base_model_name",
+            affiliation_category: "respan",
+            input_cost: 1.1,
+            output_cost: 1.1,
+            cache_hit_input_cost: 1.1,
+            cache_creation_input_cost: 1.1,
+            max_context_window: 1,
+            streaming_support: 1,
+            function_call: 1,
+            image_support: 1,
+            source: "db",
+            provider: {
+                id: "id",
+                provider_id: "provider_id",
+                provider_name: "provider_name",
+            },
         });
     });
 
     test("retrieveCustomModel (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/models/model_name/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -146,18 +332,48 @@ describe("ModelsClient", () => {
 
         await expect(async () => {
             return await client.models.retrieveCustomModel({
+                Authorization: "authorization",
                 model_name: "model_name",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrieveCustomModel (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/models/model_name/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.models.retrieveCustomModel({
+                Authorization: "authorization",
+                model_name: "model_name",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("deleteCustomModel (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/models/model_name/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/models/model_name/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.models.deleteCustomModel({
+            Authorization: "Bearer sk_live_xxxxx",
             model_name: "model_name",
         });
         expect(response).toEqual(undefined);
@@ -165,12 +381,13 @@ describe("ModelsClient", () => {
 
     test("deleteCustomModel (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/models/model_name/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -178,23 +395,59 @@ describe("ModelsClient", () => {
 
         await expect(async () => {
             return await client.models.deleteCustomModel({
+                Authorization: "authorization",
                 model_name: "model_name",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("deleteCustomModel (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/api/models/model_name/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.models.deleteCustomModel({
+                Authorization: "authorization",
+                model_name: "model_name",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("updateCustomModel (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = {
-            supported_params_override: {
-                temperature: { name: "temperature", type: "number", default: 0.7, min: 0, max: 1.5 },
-            },
+            id: "id",
+            model_name: "model_name",
+            display_name: "display_name",
+            base_model_name: "base_model_name",
+            affiliation_category: "respan",
+            input_cost: 1.1,
+            output_cost: 1.1,
+            cache_hit_input_cost: 1.1,
+            cache_creation_input_cost: 1.1,
+            max_context_window: 1,
+            streaming_support: 1,
+            function_call: 1,
+            image_support: 1,
+            source: "db",
+            provider: { id: "id", provider_id: "provider_id", provider_name: "provider_name" },
         };
         server
             .mockEndpoint()
             .patch("/api/models/model_name/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -202,29 +455,41 @@ describe("ModelsClient", () => {
             .build();
 
         const response = await client.models.updateCustomModel({
+            Authorization: "Bearer sk_live_xxxxx",
             model_name: "model_name",
         });
         expect(response).toEqual({
-            supported_params_override: {
-                temperature: {
-                    name: "temperature",
-                    type: "number",
-                    default: 0.7,
-                    min: 0,
-                    max: 1.5,
-                },
+            id: "id",
+            model_name: "model_name",
+            display_name: "display_name",
+            base_model_name: "base_model_name",
+            affiliation_category: "respan",
+            input_cost: 1.1,
+            output_cost: 1.1,
+            cache_hit_input_cost: 1.1,
+            cache_creation_input_cost: 1.1,
+            max_context_window: 1,
+            streaming_support: 1,
+            function_call: 1,
+            image_support: 1,
+            source: "db",
+            provider: {
+                id: "id",
+                provider_id: "provider_id",
+                provider_name: "provider_name",
             },
         });
     });
 
     test("updateCustomModel (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/models/model_name/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -233,46 +498,107 @@ describe("ModelsClient", () => {
 
         await expect(async () => {
             return await client.models.updateCustomModel({
+                Authorization: "authorization",
                 model_name: "model_name",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("updateCustomModel (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/models/model_name/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.models.updateCustomModel({
+                Authorization: "authorization",
+                model_name: "model_name",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("listCustomProviders (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/providers/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        const rawResponseBody = [
+            {
+                id: "id",
+                provider_id: "provider_id",
+                provider_name: "provider_name",
+                created_at: "2024-01-15T09:30:00Z",
+                updated_at: "2024-01-15T09:30:00Z",
+            },
+        ];
+        server
+            .mockEndpoint()
+            .get("/api/providers/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
-        const response = await client.models.listCustomProviders();
-        expect(response).toEqual({
-            key: "value",
+        const response = await client.models.listCustomProviders({
+            Authorization: "Bearer sk_live_xxxxx",
         });
+        expect(response).toEqual([
+            {
+                id: "id",
+                provider_id: "provider_id",
+                provider_name: "provider_name",
+                created_at: "2024-01-15T09:30:00Z",
+                updated_at: "2024-01-15T09:30:00Z",
+            },
+        ]);
     });
 
     test("listCustomProviders (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/providers/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/providers/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
-            return await client.models.listCustomProviders();
+            return await client.models.listCustomProviders({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("createCustomProvider (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { provider_id: "provider_id", provider_name: "provider_name" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = { provider_id: "my-azure-provider", provider_name: "My Azure Provider" };
         const rawResponseBody = {
-            extra_kwargs: { base_url: "https://my-azure-endpoint.openai.azure.com", timeout: 60 },
+            id: "id",
+            provider_id: "provider_id",
+            provider_name: "provider_name",
+            created_at: "2024-01-15T09:30:00Z",
+            updated_at: "2024-01-15T09:30:00Z",
         };
         server
             .mockEndpoint()
             .post("/api/providers/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -280,25 +606,28 @@ describe("ModelsClient", () => {
             .build();
 
         const response = await client.models.createCustomProvider({
-            provider_id: "provider_id",
-            provider_name: "provider_name",
+            Authorization: "Bearer sk_live_xxxxx",
+            provider_id: "my-azure-provider",
+            provider_name: "My Azure Provider",
         });
         expect(response).toEqual({
-            extra_kwargs: {
-                base_url: "https://my-azure-endpoint.openai.azure.com",
-                timeout: 60,
-            },
+            id: "id",
+            provider_id: "provider_id",
+            provider_name: "provider_name",
+            created_at: "2024-01-15T09:30:00Z",
+            updated_at: "2024-01-15T09:30:00Z",
         });
     });
 
     test("createCustomProvider (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { provider_id: "provider_id", provider_name: "provider_name" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/providers/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -307,6 +636,7 @@ describe("ModelsClient", () => {
 
         await expect(async () => {
             return await client.models.createCustomProvider({
+                Authorization: "authorization",
                 provider_id: "provider_id",
                 provider_name: "provider_name",
             });
@@ -315,40 +645,95 @@ describe("ModelsClient", () => {
 
     test("retrieveCustomProvider (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/providers/1/").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
+        const rawResponseBody = {
+            id: "id",
+            provider_id: "provider_id",
+            provider_name: "provider_name",
+            created_at: "2024-01-15T09:30:00Z",
+            updated_at: "2024-01-15T09:30:00Z",
+        };
+        server
+            .mockEndpoint()
+            .get("/api/providers/1/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
         const response = await client.models.retrieveCustomProvider({
+            Authorization: "Bearer sk_live_xxxxx",
             provider_id: 1,
         });
         expect(response).toEqual({
-            key: "value",
+            id: "id",
+            provider_id: "provider_id",
+            provider_name: "provider_name",
+            created_at: "2024-01-15T09:30:00Z",
+            updated_at: "2024-01-15T09:30:00Z",
         });
     });
 
     test("retrieveCustomProvider (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
-        server.mockEndpoint().get("/api/providers/1/").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+        server
+            .mockEndpoint()
+            .get("/api/providers/1/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
 
         await expect(async () => {
             return await client.models.retrieveCustomProvider({
+                Authorization: "authorization",
                 provider_id: 1,
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrieveCustomProvider (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/providers/1/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.models.retrieveCustomProvider({
+                Authorization: "authorization",
+                provider_id: 1,
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("deleteCustomProvider (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/providers/1/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/providers/1/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.models.deleteCustomProvider({
+            Authorization: "Bearer sk_live_xxxxx",
             provider_id: 1,
         });
         expect(response).toEqual(undefined);
@@ -356,12 +741,13 @@ describe("ModelsClient", () => {
 
     test("deleteCustomProvider (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/providers/1/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -369,21 +755,49 @@ describe("ModelsClient", () => {
 
         await expect(async () => {
             return await client.models.deleteCustomProvider({
+                Authorization: "authorization",
                 provider_id: 1,
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("deleteCustomProvider (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/api/providers/1/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.models.deleteCustomProvider({
+                Authorization: "authorization",
+                provider_id: 1,
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
     test("updateCustomProvider (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = {
-            extra_kwargs: { base_url: "https://updated-endpoint.openai.azure.com", timeout: 90 },
+            id: "id",
+            provider_id: "provider_id",
+            provider_name: "provider_name",
+            created_at: "2024-01-15T09:30:00Z",
+            updated_at: "2024-01-15T09:30:00Z",
         };
         server
             .mockEndpoint()
             .patch("/api/providers/1/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -391,24 +805,27 @@ describe("ModelsClient", () => {
             .build();
 
         const response = await client.models.updateCustomProvider({
+            Authorization: "Bearer sk_live_xxxxx",
             provider_id: 1,
         });
         expect(response).toEqual({
-            extra_kwargs: {
-                base_url: "https://updated-endpoint.openai.azure.com",
-                timeout: 90,
-            },
+            id: "id",
+            provider_id: "provider_id",
+            provider_name: "provider_name",
+            created_at: "2024-01-15T09:30:00Z",
+            updated_at: "2024-01-15T09:30:00Z",
         });
     });
 
     test("updateCustomProvider (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/providers/1/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -417,8 +834,32 @@ describe("ModelsClient", () => {
 
         await expect(async () => {
             return await client.models.updateCustomProvider({
+                Authorization: "authorization",
                 provider_id: 1,
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("updateCustomProvider (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/providers/1/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.models.updateCustomProvider({
+                Authorization: "authorization",
+                provider_id: 1,
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
     });
 });

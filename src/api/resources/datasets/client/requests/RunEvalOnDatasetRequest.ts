@@ -3,14 +3,15 @@
 /**
  * @example
  *     {
- *         dataset_id: "dataset_id",
- *         body: {
- *             "key": "value"
- *         }
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         dataset_id: "dataset_id"
  *     }
  */
 export interface RunEvalOnDatasetRequest {
     /** The ID of the dataset to run evaluations on. */
     dataset_id: string;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Evaluator IDs to run. */
+    evaluator_ids?: string[];
 }
