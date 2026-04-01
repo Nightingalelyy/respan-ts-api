@@ -2,7 +2,9 @@
 
 /**
  * @example
- *     {}
+ *     {
+ *         Authorization: "Bearer sk_live_xxxxx"
+ *     }
  */
 export interface ThreadsListRequest {
     /** The page number to retrieve. */
@@ -11,6 +13,8 @@ export interface ThreadsListRequest {
     page_size?: number;
     /** This is controlled by the API key. A prod API key creates prod threads, test key creates test threads. */
     environment?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** The filters to apply to the threads. For complete filter operators and examples, see the Filters API Reference. */
     filters?: Record<string, unknown>;
 }

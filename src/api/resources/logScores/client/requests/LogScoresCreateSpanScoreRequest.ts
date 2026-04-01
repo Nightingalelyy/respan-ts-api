@@ -3,12 +3,15 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         log_id: "log_id"
  *     }
  */
 export interface LogScoresCreateSpanScoreRequest {
     /** Log Id */
     log_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** UUID of evaluator created in Respan. Either this or evaluator_slug must be provided. */
     evaluator_id?: string;
     /** Custom string identifier for your evaluator. Either this or evaluator_id must be provided. */

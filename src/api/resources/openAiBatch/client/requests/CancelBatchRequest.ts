@@ -3,6 +3,7 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         batch_id: "batch_id",
  *         body: {
  *             "key": "value"
@@ -12,5 +13,7 @@
 export interface CancelBatchRequest {
     /** The unique identifier of the batch to cancel. Format: batch_xxxxx */
     batch_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     body: Record<string, unknown>;
 }
