@@ -7,7 +7,7 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("RespanClient", () => {
     test("Text Generation (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { key: "value" };
         const rawResponseBody = {
             role: "user",
@@ -19,6 +19,7 @@ describe("RespanClient", () => {
         server
             .mockEndpoint()
             .post("/api/generate/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -26,7 +27,10 @@ describe("RespanClient", () => {
             .build();
 
         const response = await client.textGeneration({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            body: {
+                key: "value",
+            },
         });
         expect(response).toEqual({
             role: "user",
@@ -45,12 +49,13 @@ describe("RespanClient", () => {
 
     test("Text Generation (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = { string: { key: "value" } };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/generate/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -59,8 +64,11 @@ describe("RespanClient", () => {
 
         await expect(async () => {
             return await client.textGeneration({
-                string: {
-                    key: "value",
+                Authorization: "authorization",
+                body: {
+                    string: {
+                        key: "value",
+                    },
                 },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
