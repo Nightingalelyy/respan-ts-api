@@ -5,91 +5,9 @@ import { RespanClient } from "../../src/Client";
 import { mockServerPool } from "../mock-server/MockServerPool";
 
 describe("UsersClient", () => {
-    test("list (1)", async () => {
-        const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-
-        const rawResponseBody = {
-            count: 51,
-            next: "https://api.respan.ai/api/users/list/?page=2",
-            results: [
-                {
-                    id: "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-                    unique_organization_id: "8264a3f4-40c7-476a-97d1-96908127ea21",
-                    customer_identifier: "user_123",
-                    environment: "prod",
-                    name: "John Doe",
-                    email: "john@example.com",
-                    first_seen: "2025-10-15T08:00:00Z",
-                    last_active_timeframe: "2025-12-29T10:30:00Z",
-                    active_days: 75,
-                    number_of_requests: 15420,
-                    total_tokens: 170000,
-                    total_cost: 523.45,
-                    average_latency: 1.23,
-                    average_ttft: 0.45,
-                },
-            ],
-        };
-        server
-            .mockEndpoint({ once: false })
-            .get("/api/users/list/")
-            .respondWith()
-            .statusCode(200)
-            .jsonBody(rawResponseBody)
-            .build();
-
-        const expected = {
-            count: 51,
-            next: "https://api.respan.ai/api/users/list/?page=2",
-            results: [
-                {
-                    id: "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-                    unique_organization_id: "8264a3f4-40c7-476a-97d1-96908127ea21",
-                    customer_identifier: "user_123",
-                    environment: "prod",
-                    name: "John Doe",
-                    email: "john@example.com",
-                    first_seen: "2025-10-15T08:00:00Z",
-                    last_active_timeframe: "2025-12-29T10:30:00Z",
-                    active_days: 75,
-                    number_of_requests: 15420,
-                    total_tokens: 170000,
-                    total_cost: 523.45,
-                    average_latency: 1.23,
-                    average_ttft: 0.45,
-                },
-            ],
-        };
-        const page = await client.users.list();
-
-        expect(expected.results).toEqual(page.data);
-        expect(page.hasNextPage()).toBe(true);
-        const nextPage = await page.getNextPage();
-        expect(expected.results).toEqual(nextPage.data);
-    });
-
-    test("list (2)", async () => {
-        const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-
-        const rawResponseBody = { key: "value" };
-        server
-            .mockEndpoint({ once: false })
-            .get("/api/users/list/")
-            .respondWith()
-            .statusCode(401)
-            .jsonBody(rawResponseBody)
-            .build();
-
-        await expect(async () => {
-            return await client.users.list();
-        }).rejects.toThrow(Respan.UnauthorizedError);
-    });
-
     test("search (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = {
             count: 51,
@@ -116,6 +34,7 @@ describe("UsersClient", () => {
         server
             .mockEndpoint({ once: false })
             .post("/api/users/list/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
             .respondWith()
             .statusCode(200)
@@ -144,7 +63,9 @@ describe("UsersClient", () => {
                 },
             ],
         };
-        const page = await client.users.search();
+        const page = await client.users.search({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
 
         expect(expected.results).toEqual(page.data);
         expect(page.hasNextPage()).toBe(true);
@@ -154,12 +75,13 @@ describe("UsersClient", () => {
 
     test("search (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint({ once: false })
             .post("/api/users/list/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
             .respondWith()
             .statusCode(401)
@@ -167,89 +89,144 @@ describe("UsersClient", () => {
             .build();
 
         await expect(async () => {
-            return await client.users.search();
+            return await client.users.search({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("search (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint({ once: false })
+            .post("/api/users/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.search({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("search (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint({ once: false })
+            .post("/api/users/list/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody, { ignoredFields: ["page"] })
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.search({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
     });
 
     test("retrieveUser (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = {
-            id: 12345,
-            customer_identifier: "user_123",
-            unique_organization_id: "8264a3f4-40c7-476a-97d1-96908127ea21",
-            email: "john@example.com",
-            name: "John Doe",
+            id: 1,
+            customer_identifier: "customer_identifier",
+            email: "email",
+            name: "name",
             environment: "prod",
-            organization: 456,
-            period_budget: 100,
-            budget_duration: "monthly",
-            total_period_usage: 45.67,
-            period_start: "2025-12-01T00:00:00Z",
-            total_usage: 523.45,
-            total_requests: 15420,
-            total_prompt_tokens: 125000,
-            total_completion_tokens: 45000,
-            total_tokens: 170000,
-            total_cache_hits: 234,
-            average_latency: 1.23,
-            average_ttft: 0.45,
-            average_monthly_cost: 67.89,
-            last_active: "2025-12-29T10:30:00Z",
-            created_at: "2025-10-15T08:00:00Z",
-            updated_at: "2025-12-29T10:30:00Z",
-            markup_percentage: 0,
-            is_test: false,
+            period_budget: 1.1,
+            budget_duration: "daily",
+            total_period_usage: 1.1,
+            period_start: "2024-01-15T09:30:00Z",
+            period_end: "2024-01-15T09:30:00Z",
+            total_budget: 1.1,
+            total_usage: 1.1,
+            total_requests: 1,
+            total_prompt_tokens: 1,
+            total_completion_tokens: 1,
+            total_tokens: 1,
+            total_cache_hits: 1,
+            average_latency: 1.1,
+            average_ttft: 1.1,
+            average_monthly_cost: 1.1,
+            top_models: { key: "value" },
+            last_active: "2024-01-15T09:30:00Z",
+            created_at: "2024-01-15T09:30:00Z",
+            updated_at: "2024-01-15T09:30:00Z",
+            metadata: { key: "value" },
+            markup_percentage: 1.1,
         };
         server
             .mockEndpoint()
             .get("/api/users/customer_identifier/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.users.retrieveUser({
+            Authorization: "Bearer sk_live_xxxxx",
             customer_identifier: "customer_identifier",
         });
         expect(response).toEqual({
-            id: 12345,
-            customer_identifier: "user_123",
-            unique_organization_id: "8264a3f4-40c7-476a-97d1-96908127ea21",
-            email: "john@example.com",
-            name: "John Doe",
+            id: 1,
+            customer_identifier: "customer_identifier",
+            email: "email",
+            name: "name",
             environment: "prod",
-            organization: 456,
-            period_budget: 100,
-            budget_duration: "monthly",
-            total_period_usage: 45.67,
-            period_start: "2025-12-01T00:00:00Z",
-            total_usage: 523.45,
-            total_requests: 15420,
-            total_prompt_tokens: 125000,
-            total_completion_tokens: 45000,
-            total_tokens: 170000,
-            total_cache_hits: 234,
-            average_latency: 1.23,
-            average_ttft: 0.45,
-            average_monthly_cost: 67.89,
-            last_active: "2025-12-29T10:30:00Z",
-            created_at: "2025-10-15T08:00:00Z",
-            updated_at: "2025-12-29T10:30:00Z",
-            markup_percentage: 0,
-            is_test: false,
+            period_budget: 1.1,
+            budget_duration: "daily",
+            total_period_usage: 1.1,
+            period_start: "2024-01-15T09:30:00Z",
+            period_end: "2024-01-15T09:30:00Z",
+            total_budget: 1.1,
+            total_usage: 1.1,
+            total_requests: 1,
+            total_prompt_tokens: 1,
+            total_completion_tokens: 1,
+            total_tokens: 1,
+            total_cache_hits: 1,
+            average_latency: 1.1,
+            average_ttft: 1.1,
+            average_monthly_cost: 1.1,
+            top_models: {
+                key: "value",
+            },
+            last_active: "2024-01-15T09:30:00Z",
+            created_at: "2024-01-15T09:30:00Z",
+            updated_at: "2024-01-15T09:30:00Z",
+            metadata: {
+                key: "value",
+            },
+            markup_percentage: 1.1,
         });
     });
 
     test("retrieveUser (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -257,18 +234,70 @@ describe("UsersClient", () => {
 
         await expect(async () => {
             return await client.users.retrieveUser({
+                Authorization: "authorization",
                 customer_identifier: "customer_identifier",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("retrieveUser (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.retrieveUser({
+                Authorization: "authorization",
+                customer_identifier: "customer_identifier",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("retrieveUser (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.retrieveUser({
+                Authorization: "authorization",
+                customer_identifier: "customer_identifier",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
     test("deleteUser (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/api/users/customer_identifier/").respondWith().statusCode(200).build();
+        server
+            .mockEndpoint()
+            .delete("/api/users/customer_identifier/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .build();
 
         const response = await client.users.deleteUser({
+            Authorization: "Bearer sk_live_xxxxx",
             customer_identifier: "customer_identifier",
         });
         expect(response).toEqual(undefined);
@@ -276,12 +305,13 @@ describe("UsersClient", () => {
 
     test("deleteUser (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .delete("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -289,14 +319,81 @@ describe("UsersClient", () => {
 
         await expect(async () => {
             return await client.users.deleteUser({
+                Authorization: "authorization",
                 customer_identifier: "customer_identifier",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
+    test("deleteUser (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.deleteUser({
+                Authorization: "authorization",
+                customer_identifier: "customer_identifier",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
+    });
+
+    test("deleteUser (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.deleteUser({
+                Authorization: "authorization",
+                customer_identifier: "customer_identifier",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("deleteUser (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.deleteUser({
+                Authorization: "authorization",
+                customer_identifier: "customer_identifier",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
+    });
+
     test("updateUser (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = {
             id: 12345,
@@ -329,6 +426,7 @@ describe("UsersClient", () => {
         server
             .mockEndpoint()
             .patch("/api/users/customer_identifier/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -336,6 +434,7 @@ describe("UsersClient", () => {
             .build();
 
         const response = await client.users.updateUser({
+            Authorization: "Bearer sk_live_xxxxx",
             customer_identifier: "customer_identifier",
         });
         expect(response).toEqual({
@@ -372,12 +471,13 @@ describe("UsersClient", () => {
 
     test("updateUser (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -386,8 +486,55 @@ describe("UsersClient", () => {
 
         await expect(async () => {
             return await client.users.updateUser({
+                Authorization: "authorization",
                 customer_identifier: "customer_identifier",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("updateUser (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.updateUser({
+                Authorization: "authorization",
+                customer_identifier: "customer_identifier",
+            });
+        }).rejects.toThrow(Respan.TooManyRequestsError);
+    });
+
+    test("updateUser (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/users/customer_identifier/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(500)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.users.updateUser({
+                Authorization: "authorization",
+                customer_identifier: "customer_identifier",
+            });
+        }).rejects.toThrow(Respan.InternalServerError);
     });
 });

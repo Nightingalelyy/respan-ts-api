@@ -3,10 +3,16 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         "X-Assemblyai-Api-Key": "X-Assemblyai-Api-Key",
  *         transcript_id: "transcript_id"
  *     }
  */
 export interface AssemblyaiIntegrationRequest {
     /** The AssemblyAI transcript ID to retrieve. */
     transcript_id: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Your AssemblyAI API key for authentication with AssemblyAI services. */
+    "X-Assemblyai-Api-Key": string;
 }

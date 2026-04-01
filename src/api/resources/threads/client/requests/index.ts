@@ -1,1 +1,1 @@
-export type { ThreadsListRequest } from "./ThreadsListRequest.js";
+export { ThreadsListRequest } from "./ThreadsListRequest.js";

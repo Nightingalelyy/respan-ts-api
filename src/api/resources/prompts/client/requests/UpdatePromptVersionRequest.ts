@@ -3,11 +3,9 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         prompt_id: "prompt_id",
- *         version: "version",
- *         body: {
- *             "key": "value"
- *         }
+ *         version: "version"
  *     }
  */
 export interface UpdatePromptVersionRequest {
@@ -15,5 +13,32 @@ export interface UpdatePromptVersionRequest {
     prompt_id: string;
     /** Version */
     version: string;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Messages for this version. Use `{{variable_name}}` for template variables. */
+    messages?: unknown[];
+    /** Model for this version. */
+    model?: string;
+    /** Version description. */
+    description?: string;
+    /** Whether to stream responses. */
+    stream?: boolean;
+    /** Sampling temperature (0-2). */
+    temperature?: number;
+    /** Maximum tokens to generate. */
+    max_tokens?: number;
+    /** Nucleus sampling parameter. */
+    top_p?: number;
+    /** Frequency penalty (-2 to 2). */
+    frequency_penalty?: number;
+    /** Presence penalty (-2 to 2). */
+    presence_penalty?: number;
+    /** Template variables and default values. */
+    variables?: Record<string, unknown>;
+    /** Fallback models. */
+    fallback_models?: string[];
+    /** Tools for function calling. */
+    tools?: unknown[];
+    /** Deploy this version as the live version. */
+    deploy?: boolean;
 }

@@ -3,36 +3,41 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         prompt_id: "prompt_id",
  *         messages: ["messages"],
- *         model: "model"
+ *         model: "gpt-4o"
  *     }
  */
 export interface CreateVersionRequest {
     /** Prompt Id */
     prompt_id: string;
-    /** The list of messages for the prompt version. If you want to add a variable, you can use the following format: {{variable_name}}. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Messages for this version. Use `{{variable_name}}` for template variables. */
     messages: string[];
-    /** Speciy the model you want to use in this version. */
+    /** Model for this version. */
     model: string;
-    /** Description of the prompt version */
+    /** Version description. */
     description?: string;
-    /** Whether the prompt version should be streamed or not. Default is false. */
+    /** Whether to stream responses. */
     stream?: boolean;
-    /** The temperature of the model. */
+    /** Sampling temperature (0-2). */
     temperature?: number;
-    /** The maximum number of tokens to generate. */
+    /** Maximum tokens to generate. */
     max_tokens?: number;
-    /** The nucleus sampling probability. */
+    /** Nucleus sampling parameter. */
     top_p?: number;
-    /** Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim */
+    /** Frequency penalty (-2 to 2). */
     frequency_penalty?: number;
-    /** Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model's likelihood of talking about new topics */
+    /** Presence penalty (-2 to 2). */
     presence_penalty?: number;
-    /** The list of variables for the prompt version. You can use these variables in the messages. */
+    /** Template variables and their default values. */
     variables?: Record<string, unknown>;
-    /** The list of fallback models for the prompt version. Check out fallback models for more information. */
+    /** Fallback models if the primary model fails. */
     fallback_models?: string[];
-    /** The list of tools to use for the prompt version. Check out function calling for more information. */
+    /** Tools available to the model (function calling). */
     tools?: string[];
+    /** Deploy this version as the live version. */
+    deploy?: boolean;
 }

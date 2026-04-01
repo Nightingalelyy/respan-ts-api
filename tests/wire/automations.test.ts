@@ -5,10 +5,222 @@ import { RespanClient } from "../../src/Client";
 import { mockServerPool } from "../mock-server/MockServerPool";
 
 describe("AutomationsClient", () => {
+    test("listConditions (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = {
+            count: 1,
+            next: "next",
+            previous: "previous",
+            results: [
+                {
+                    id: "id",
+                    condition_slug: "condition_slug",
+                    name: "name",
+                    condition_type: "condition_type",
+                    description: "description",
+                    condition_policy: { key: "value" },
+                    created_at: "2024-01-15T09:30:00Z",
+                    unique_organization_id: "unique_organization_id",
+                    updated_at: "2024-01-15T09:30:00Z",
+                },
+            ],
+            filters_data: { key: "value" },
+        };
+        server
+            .mockEndpoint()
+            .get("/api/conditions/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.automations.listConditions({
+            Authorization: "Bearer sk_live_xxxxx",
+            condition_type: "single_log",
+        });
+        expect(response).toEqual({
+            count: 1,
+            next: "next",
+            previous: "previous",
+            results: [
+                {
+                    id: "id",
+                    condition_slug: "condition_slug",
+                    name: "name",
+                    condition_type: "condition_type",
+                    description: "description",
+                    condition_policy: {
+                        key: "value",
+                    },
+                    created_at: "2024-01-15T09:30:00Z",
+                    unique_organization_id: "unique_organization_id",
+                    updated_at: "2024-01-15T09:30:00Z",
+                },
+            ],
+            filters_data: {
+                key: "value",
+            },
+        });
+    });
+
+    test("listConditions (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/conditions/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.automations.listConditions({
+                Authorization: "authorization",
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("createCondition (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {
+            name: "Successful Requests",
+            condition_slug: "success_logs",
+            condition_type: "single_log",
+            condition_policy: { rules: [{ field: "status_code", operator: "equals", value: 200 }], connector: "AND" },
+        };
+        const rawResponseBody = {
+            id: "cond-12345",
+            name: "Successful Requests",
+            condition_slug: "success_logs",
+            condition_type: "single_log",
+            description: "Matches spans with HTTP status code 200",
+            condition_policy: { rules: [{ field: "status_code", operator: "equals", value: 200 }], connector: "AND" },
+            unique_organization_id: "org-abc123",
+            created_at: "2025-01-15T10:00:00Z",
+            updated_at: "2025-01-15T10:00:00Z",
+        };
+        server
+            .mockEndpoint()
+            .post("/api/conditions/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.automations.createCondition({
+            Authorization: "Bearer sk_live_xxxxx",
+            name: "Successful Requests",
+            condition_slug: "success_logs",
+            condition_type: "single_log",
+            condition_policy: {
+                rules: [
+                    {
+                        field: "status_code",
+                        operator: "equals",
+                        value: 200,
+                    },
+                ],
+                connector: "AND",
+            },
+        });
+        expect(response).toEqual({
+            id: "cond-12345",
+            name: "Successful Requests",
+            condition_slug: "success_logs",
+            condition_type: "single_log",
+            description: "Matches spans with HTTP status code 200",
+            condition_policy: {
+                rules: [
+                    {
+                        field: "status_code",
+                        operator: "equals",
+                        value: 200,
+                    },
+                ],
+                connector: "AND",
+            },
+            unique_organization_id: "org-abc123",
+            created_at: "2025-01-15T10:00:00Z",
+            updated_at: "2025-01-15T10:00:00Z",
+        });
+    });
+
+    test("createCondition (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {
+            name: "name",
+            condition_slug: "condition_slug",
+            condition_type: "single_log",
+            condition_policy: {
+                rules: [
+                    { field: "status_code", operator: "equals", value: { key: "value" } },
+                    { field: "status_code", operator: "equals", value: { key: "value" } },
+                ],
+                connector: "AND",
+            },
+        };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/api/conditions/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.automations.createCondition({
+                Authorization: "authorization",
+                name: "name",
+                condition_slug: "condition_slug",
+                condition_type: "single_log",
+                condition_policy: {
+                    rules: [
+                        {
+                            field: "status_code",
+                            operator: "equals",
+                            value: {
+                                key: "value",
+                            },
+                        },
+                        {
+                            field: "status_code",
+                            operator: "equals",
+                            value: {
+                                key: "value",
+                            },
+                        },
+                    ],
+                    connector: "AND",
+                },
+            });
+        }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
     test("createAutomation (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {
+            automation_slug: "prod_quality_monitor",
+            name: "Production Quality Monitor",
+            automation_type: "online_eval",
+            condition: "cond-12345",
+            evaluator_ids: ["eval-quality-uuid", "eval-safety-uuid"],
+            configuration: {},
+        };
         const rawResponseBody = {
             id: "auto-eval-001",
             automation_slug: "prod_quality_monitor",
@@ -43,6 +255,7 @@ describe("AutomationsClient", () => {
         server
             .mockEndpoint()
             .post("/api/automations/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -50,7 +263,13 @@ describe("AutomationsClient", () => {
             .build();
 
         const response = await client.automations.createAutomation({
-            key: "value",
+            Authorization: "Bearer sk_live_xxxxx",
+            automation_slug: "prod_quality_monitor",
+            name: "Production Quality Monitor",
+            automation_type: "online_eval",
+            condition: "cond-12345",
+            evaluator_ids: ["eval-quality-uuid", "eval-safety-uuid"],
+            configuration: {},
         });
         expect(response).toEqual({
             id: "auto-eval-001",
@@ -90,12 +309,20 @@ describe("AutomationsClient", () => {
 
     test("createAutomation (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {
+            automation_slug: "automation_slug",
+            name: "name",
+            automation_type: "online_eval",
+            condition: "condition",
+            evaluator_ids: ["evaluator_ids", "evaluator_ids"],
+            configuration: {},
+        };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .post("/api/automations/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -104,17 +331,21 @@ describe("AutomationsClient", () => {
 
         await expect(async () => {
             return await client.automations.createAutomation({
-                string: {
-                    key: "value",
-                },
+                Authorization: "authorization",
+                automation_slug: "automation_slug",
+                name: "name",
+                automation_type: "online_eval",
+                condition: "condition",
+                evaluator_ids: ["evaluator_ids", "evaluator_ids"],
+                configuration: {},
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("updateAutomation (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { key: "value" };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = {
             id: "auto-eval-001",
             automation_slug: "prod_quality_monitor",
@@ -143,6 +374,7 @@ describe("AutomationsClient", () => {
         server
             .mockEndpoint()
             .patch("/api/automations/automation_id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -150,10 +382,8 @@ describe("AutomationsClient", () => {
             .build();
 
         const response = await client.automations.updateAutomation({
+            Authorization: "Bearer sk_live_xxxxx",
             automation_id: "automation_id",
-            body: {
-                key: "value",
-            },
         });
         expect(response).toEqual({
             id: "auto-eval-001",
@@ -187,12 +417,13 @@ describe("AutomationsClient", () => {
 
     test("updateAutomation (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
-        const rawRequestBody = { string: { key: "value" } };
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .patch("/api/automations/automation_id/")
+            .header("Authorization", "authorization")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -201,13 +432,32 @@ describe("AutomationsClient", () => {
 
         await expect(async () => {
             return await client.automations.updateAutomation({
+                Authorization: "authorization",
                 automation_id: "automation_id",
-                body: {
-                    string: {
-                        key: "value",
-                    },
-                },
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("updateAutomation (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/api/automations/automation_id/")
+            .header("Authorization", "authorization")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.automations.updateAutomation({
+                Authorization: "authorization",
+                automation_id: "automation_id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
     });
 });

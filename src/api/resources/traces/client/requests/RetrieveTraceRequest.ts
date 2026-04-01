@@ -3,10 +3,20 @@
 /**
  * @example
  *     {
- *         trace_unique_id: "trace_unique_id"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         trace_unique_id: "trace_unique_id",
+ *         environment: "production"
  *     }
  */
 export interface RetrieveTraceRequest {
     /** Trace Unique Id */
     trace_unique_id: string;
+    /** Filter by environment. */
+    environment?: string;
+    /** Start of time range (ISO 8601). */
+    start_time?: string;
+    /** End of time range (ISO 8601). */
+    end_time?: string;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
 }

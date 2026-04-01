@@ -3,14 +3,27 @@
 /**
  * @example
  *     {
- *         automation_id: "automation_id",
- *         body: {
- *             "key": "value"
- *         }
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         automation_id: "automation_id"
  *     }
  */
 export interface UpdateAutomationRequest {
     /** Automation Id */
     automation_id: string;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Enable or disable the automation. */
+    is_enabled?: boolean;
+    configuration?: UpdateAutomationRequest.Configuration;
+    /** Updated evaluator UUIDs. */
+    evaluator_ids?: string[];
+    /** Automation name. */
+    name?: string;
+}
+
+export namespace UpdateAutomationRequest {
+    export interface Configuration {
+        /** Sampling rate (0.0-1.0). */
+        sampling_rate?: number | undefined;
+    }
 }

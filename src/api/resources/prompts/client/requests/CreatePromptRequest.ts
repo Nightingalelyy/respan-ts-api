@@ -3,12 +3,15 @@
 /**
  * @example
  *     {
- *         name: "name"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         name: "customer_support"
  *     }
  */
 export interface CreatePromptRequest {
-    /** The name of the prompt. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Prompt name. */
     name: string;
-    /** Description of the prompt */
+    /** Prompt description. */
     description?: string;
 }

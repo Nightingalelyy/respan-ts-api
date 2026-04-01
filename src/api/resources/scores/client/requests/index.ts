@@ -1,4 +1,10 @@
 export type { CreateScoreRequest } from "./CreateScoreRequest.js";
 export type { DeleteScoreRequest } from "./DeleteScoreRequest.js";
+export type { DeleteSpanScoreRequest } from "./DeleteSpanScoreRequest.js";
+export type { ListScoresRequest } from "./ListScoresRequest.js";
+export type { ListSpanScoresRequest } from "./ListSpanScoresRequest.js";
+export type { LogScoresCreateSpanScoreRequest } from "./LogScoresCreateSpanScoreRequest.js";
 export type { RetrieveScoreRequest } from "./RetrieveScoreRequest.js";
+export type { RetrieveSpanScoreRequest } from "./RetrieveSpanScoreRequest.js";
 export type { UpdateScoreRequest } from "./UpdateScoreRequest.js";
+export type { UpdateSpanScoreRequest } from "./UpdateSpanScoreRequest.js";

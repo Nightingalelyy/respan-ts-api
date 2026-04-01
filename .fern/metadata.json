@@ -1,5 +1,5 @@
 {
-    "cliVersion": "4.33.0",
+    "cliVersion": "4.53.1",
     "generatorName": "fernapi/fern-typescript-sdk",
     "generatorVersion": "3.53.7",
     "generatorConfig": {
@@ -8,6 +8,6 @@
         "skipResponseValidation": true,
         "includeApiReference": true
     },
-    "originGitCommit": "a555f14a22b4a7585e479024395f3e9a1e218cf9",
-    "sdkVersion": "0.0.1"
+    "originGitCommit": "a4c194dd97cee127cab3665c1293844c41650975",
+    "sdkVersion": "0.0.0-20260401-a4c194d"
 }

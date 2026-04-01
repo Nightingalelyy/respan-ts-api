@@ -3,16 +3,21 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         id: "id"
  *     }
  */
 export interface UpdateScoreRequest {
     /** Id */
     id: string;
-    /** Optional updated numerical score value */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Numerical score value. Use when evaluator's `score_value_type` is `numerical`. */
     numerical_value?: number;
-    /** Optional updated string score value */
+    /** String/text score value. Use when `score_value_type` is `text` or `comment`. */
     string_value?: string;
-    /** Optional updated boolean score value */
+    /** Boolean score value. Use when `score_value_type` is `boolean`. */
     boolean_value?: boolean;
+    /** Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`. */
+    categorical_value?: string[];
 }

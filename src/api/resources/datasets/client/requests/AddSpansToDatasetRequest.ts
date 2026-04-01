@@ -3,14 +3,16 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         dataset_id: "dataset_id",
- *         body: {
- *             "key": "value"
- *         }
+ *         log_ids: ["log_abc", "log_def"]
  *     }
  */
 export interface AddSpansToDatasetRequest {
     /** Dataset Id */
     dataset_id: string;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Array of span IDs to add. */
+    log_ids: string[];
 }

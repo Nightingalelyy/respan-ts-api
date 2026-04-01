@@ -3,14 +3,41 @@
 /**
  * @example
  *     {
- *         evaluator_id: "evaluator_id",
- *         body: {
- *             "key": "value"
- *         }
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         evaluator_id: "evaluator_id"
  *     }
  */
 export interface UpdateEvaluatorRequest {
     /** Evaluator Id */
     evaluator_id: string;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Evaluator name. */
+    name?: string;
+    description?: string;
+    score_value_type?: UpdateEvaluatorRequest.ScoreValueType;
+    categorical_choices?: Record<string, unknown>[];
+    /** Score configuration. */
+    score_config?: Record<string, unknown>;
+    /** Passing conditions. */
+    passing_conditions?: Record<string, unknown>;
+    /** LLM automation config. */
+    llm_config?: Record<string, unknown>;
+    /** Code automation config. */
+    code_config?: Record<string, unknown>;
+    /** Legacy config format. */
+    configurations?: Record<string, unknown>;
+}
+
+export namespace UpdateEvaluatorRequest {
+    export const ScoreValueType = {
+        Numerical: "numerical",
+        Boolean: "boolean",
+        Percentage: "percentage",
+        SingleSelect: "single_select",
+        MultiSelect: "multi_select",
+        Json: "json",
+        Text: "text",
+    } as const;
+    export type ScoreValueType = (typeof ScoreValueType)[keyof typeof ScoreValueType];
 }

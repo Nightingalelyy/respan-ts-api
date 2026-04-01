@@ -1,15 +1,14 @@
 export type { AddSpansToDatasetRequest } from "./AddSpansToDatasetRequest.js";
 export type { CreateDatasetRequest } from "./CreateDatasetRequest.js";
 export type { CreateDatasetSpanRequest } from "./CreateDatasetSpanRequest.js";
-export type { DatasetsListSpansRequest } from "./DatasetsListSpansRequest.js";
 export type { DatasetsListSpansWithFiltersRequest } from "./DatasetsListSpansWithFiltersRequest.js";
 export type { DatasetsRetrieveSpanRequest } from "./DatasetsRetrieveSpanRequest.js";
 export type { DeleteDatasetRequest } from "./DeleteDatasetRequest.js";
 export type { DeleteSpanRequest } from "./DeleteSpanRequest.js";
 export type { DeleteSpansRequest } from "./DeleteSpansRequest.js";
+export type { ListDatasetsRequest } from "./ListDatasetsRequest.js";
 export type { ListEvalRunsRequest } from "./ListEvalRunsRequest.js";
 export type { RetrieveDatasetRequest } from "./RetrieveDatasetRequest.js";
 export type { RunEvalOnDatasetRequest } from "./RunEvalOnDatasetRequest.js";
 export type { UpdateDatasetRequest } from "./UpdateDatasetRequest.js";
 export type { UpdateSpanPartialRequest } from "./UpdateSpanPartialRequest.js";
-export type { UpdateSpanRequest } from "./UpdateSpanRequest.js";

@@ -3,22 +3,25 @@
 /**
  * @example
  *     {
- *         name: "name"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         name: "qa-test-set"
  *     }
  */
 export interface CreateDatasetRequest {
-    /** The name of the dataset. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Dataset name. */
     name: string;
-    /** A description of the dataset. */
+    /** Dataset description. */
     description?: string;
-    /** Percentage of spans to include (0-100). */
+    /** Sampling rate (0-1). Fraction of matching spans to include. */
     sampling?: number;
-    /** ISO 8601 timestamp for span filtering. Required when is_empty is false or not provided. Ignored when is_empty is true. */
+    /** Start of time range for selecting spans (ISO 8601). */
     start_time?: string;
-    /** ISO 8601 timestamp for span filtering. Required when is_empty is false or not provided. Ignored when is_empty is true. */
+    /** End of time range for selecting spans (ISO 8601). */
     end_time?: string;
-    /** Create empty dataset. When true, start_time and end_time are ignored. */
+    /** Create an empty dataset (no initial spans). */
     is_empty?: boolean;
-    /** Filters to apply to select spans for the dataset. */
+    /** Filters for selecting initial spans. Same format as [Filters API](/docs/api-reference/reference/filters-api-reference). */
     initial_log_filters?: Record<string, unknown>;
 }

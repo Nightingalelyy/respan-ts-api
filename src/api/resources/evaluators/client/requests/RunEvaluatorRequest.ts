@@ -3,14 +3,17 @@
 /**
  * @example
  *     {
- *         evaluator_id: "evaluator_id",
- *         body: {
- *             "key": "value"
- *         }
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         evaluator_id: "evaluator_id"
  *     }
  */
 export interface RunEvaluatorRequest {
     /** Evaluator Id */
     evaluator_id: string;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Span IDs to evaluate. */
+    log_ids?: string[];
+    /** Dataset ID to evaluate all spans in. */
+    dataset_id?: string;
 }

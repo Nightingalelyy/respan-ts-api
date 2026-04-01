@@ -3,10 +3,123 @@
 /**
  * @example
  *     {
- *         resourceSpans: ["resourceSpans"]
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         resourceSpans: [{}]
  *     }
  */
 export interface IngestTracesViaOtlpRequest {
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
     /** Array of resource spans. Each element represents spans from a single resource (service). */
-    resourceSpans: string[];
+    resourceSpans: IngestTracesViaOtlpRequest.ResourceSpans.Item[];
+}
+
+export namespace IngestTracesViaOtlpRequest {
+    export type ResourceSpans = ResourceSpans.Item[];
+
+    export namespace ResourceSpans {
+        export interface Item {
+            /** Resource metadata. Set `service.name` attribute to identify your application. */
+            resource?: Item.Resource | undefined;
+            /** Array of instrumentation scope spans. */
+            scopeSpans?: Item.ScopeSpans.Item[] | undefined;
+        }
+
+        export namespace Item {
+            /**
+             * Resource metadata. Set `service.name` attribute to identify your application.
+             */
+            export interface Resource {
+                /** Key-value attributes identifying the resource. */
+                attributes?: Resource.Attributes.Item[] | undefined;
+            }
+
+            export namespace Resource {
+                export type Attributes = Attributes.Item[];
+
+                export namespace Attributes {
+                    export interface Item {
+                        key?: string | undefined;
+                        /** OTLP typed value. Use `stringValue`, `intValue`, `doubleValue`, `boolValue`, `arrayValue`, or `kvlistValue`. */
+                        value?: Record<string, unknown> | undefined;
+                    }
+                }
+            }
+
+            export type ScopeSpans = ScopeSpans.Item[];
+
+            export namespace ScopeSpans {
+                export interface Item {
+                    /** Instrumentation scope (library name and version). */
+                    scope?: Item.Scope | undefined;
+                    /** Array of span objects. */
+                    spans?: Item.Spans.Item[] | undefined;
+                }
+
+                export namespace Item {
+                    /**
+                     * Instrumentation scope (library name and version).
+                     */
+                    export interface Scope {
+                        name?: string | undefined;
+                        version?: string | undefined;
+                    }
+
+                    export type Spans = Spans.Item[];
+
+                    export namespace Spans {
+                        export interface Item {
+                            /** Hex-encoded trace ID (32 hex chars). */
+                            traceId: string;
+                            /** Hex-encoded span ID (16 hex chars). */
+                            spanId: string;
+                            /** Parent span ID. Empty for root spans. */
+                            parentSpanId?: string | undefined;
+                            /** Span operation name. */
+                            name: string;
+                            /** Start time as nanoseconds since Unix epoch. */
+                            startTimeUnixNano: string;
+                            /** End time as nanoseconds since Unix epoch. */
+                            endTimeUnixNano: string;
+                            /** Span status. */
+                            status?: Item.Status | undefined;
+                            /**
+                             * Span attributes as key-value pairs. Values use OTLP typed wrappers: `stringValue`, `intValue`, `doubleValue`, `boolValue`, `arrayValue`, `kvlistValue`.
+                             *
+                             * **Gen AI semantic conventions:** `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.request.temperature`, `gen_ai.request.max_tokens`, `gen_ai.usage.prompt_tokens`, `gen_ai.usage.completion_tokens`, `gen_ai.usage.total_tokens`, `gen_ai.prompt.{N}.role`, `gen_ai.prompt.{N}.content`, `gen_ai.completion.{N}.role`, `gen_ai.completion.{N}.content`.
+                             *
+                             * **Respan extensions:** `respan.customer.identifier`, `respan.customer.email`, `respan.customer.name`, `respan.thread.id`, `respan.trace_group.id`, `respan.metadata` (JSON merged into span metadata), `respan.entity.log_type` (span type override).
+                             *
+                             * All other attributes are stored in the span's metadata and queryable via filters.
+                             */
+                            attributes?: Item.Attributes.Item[] | undefined;
+                            /** Span events (e.g. exceptions). Each has `name`, `timeUnixNano`, and `attributes`. */
+                            events?: Record<string, unknown>[] | undefined;
+                        }
+
+                        export namespace Item {
+                            /**
+                             * Span status.
+                             */
+                            export interface Status {
+                                /** `1` = OK, `2` = ERROR. */
+                                code?: number | undefined;
+                                /** Error description (when code=2). */
+                                message?: string | undefined;
+                            }
+
+                            export type Attributes = Attributes.Item[];
+
+                            export namespace Attributes {
+                                export interface Item {
+                                    key?: string | undefined;
+                                    value?: Record<string, unknown> | undefined;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

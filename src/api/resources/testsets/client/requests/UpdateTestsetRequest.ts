@@ -3,14 +3,19 @@
 /**
  * @example
  *     {
- *         testset_id: "testset_id",
- *         body: {
- *             "key": "value"
- *         }
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         testset_id: "testset_id"
  *     }
  */
 export interface UpdateTestsetRequest {
     /** The ID of the testset to update. */
     testset_id: string;
-    body: Record<string, unknown>;
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Testset name. */
+    name?: string;
+    /** Testset description. */
+    description?: string;
+    /** Star the testset. */
+    starred?: boolean;
 }

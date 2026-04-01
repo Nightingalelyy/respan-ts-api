@@ -3,18 +3,43 @@
 /**
  * @example
  *     {
- *         input_file_id: "input_file_id",
- *         endpoint: "endpoint",
- *         completion_window: "completion_window"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         input_file_id: "file-abc123",
+ *         endpoint: "/v1/chat/completions",
+ *         completion_window: "24h"
  *     }
  */
 export interface CreateBatchRequest {
-    /** ID of the uploaded JSONL file containing batch requests. Get this from the upload file endpoint. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** ID of the uploaded JSONL file. Get from Upload file endpoint. */
     input_file_id: string;
-    /** The API endpoint to be used for all requests in the batch. Supported values: - "/v1/chat/completions" - For chat completion requests */
-    endpoint: string;
-    /** Time frame for batch processing completion. Supported values: - "24h" - 24-hour completion window (only supported value) */
-    completion_window: string;
-    /** Optional custom key-value pairs for tracking and organization. */
+    /** API endpoint for batch requests. */
+    endpoint: CreateBatchRequest.Endpoint;
+    /** Processing time frame. */
+    completion_window: CreateBatchRequest.CompletionWindow;
+    /** Custom key-value pairs for tracking. */
     metadata?: Record<string, unknown>;
+    /** End user identifier. */
+    customer_identifier?: string;
+    /** Custom identifier for fast querying. */
+    custom_identifier?: string;
+    /** Conversation thread ID. */
+    thread_identifier?: string;
+    /** Environment tag. */
+    environment?: string;
+}
+
+export namespace CreateBatchRequest {
+    /** API endpoint for batch requests. */
+    export const Endpoint = {
+        V1ChatCompletions: "/v1/chat/completions",
+        V1Embeddings: "/v1/embeddings",
+    } as const;
+    export type Endpoint = (typeof Endpoint)[keyof typeof Endpoint];
+    /** Processing time frame. */
+    export const CompletionWindow = {
+        TwentyFourH: "24h",
+    } as const;
+    export type CompletionWindow = (typeof CompletionWindow)[keyof typeof CompletionWindow];
 }

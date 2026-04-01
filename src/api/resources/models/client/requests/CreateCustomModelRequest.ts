@@ -3,47 +3,39 @@
 /**
  * @example
  *     {
- *         model_name: "model_name"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         model_name: "my-custom-gpt-4"
  *     }
  */
 export interface CreateCustomModelRequest {
-    /** Unique model name within your organization. This will be used to reference the model in API calls. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Unique model name. Used to reference the model in API calls. */
     model_name: string;
-    /** Base model to inherit properties from. Can be a global model (e.g., "gpt-4") or another custom model. */
+    /** Base model to inherit properties from. */
     base_model_name?: string;
-    /** Human-readable display name for the model. */
+    /** Human-readable display name. */
     display_name?: string;
-    /** ID or provider_id of the custom provider to associate with this model. See Custom Providers. */
-    custom_provider_id?: CreateCustomModelRequest.CustomProviderId;
-    /** Alternative to custom_provider_id. Either one can be used. */
-    provider_id?: CreateCustomModelRequest.ProviderId;
-    /** Cost per 1M input tokens in USD. */
+    /** ID of the custom provider to associate. */
+    custom_provider_id?: string;
+    /** Alternative to `custom_provider_id`. */
+    provider_id?: string;
+    /** Cost per 1M input tokens (USD). */
     input_cost?: number;
-    /** Cost per 1M output tokens in USD. */
+    /** Cost per 1M output tokens (USD). */
     output_cost?: number;
-    /** Cost per 1M cached input tokens in USD. */
+    /** Cost per 1M cached input tokens (USD). */
     cache_hit_input_cost?: number;
-    /** Cost per 1M cache creation tokens in USD. */
+    /** Cost per 1M cache creation tokens (USD). */
     cache_creation_input_cost?: number;
-    /** Maximum context window size for the model. */
+    /** Maximum context window size. */
     max_context_window?: number;
-    /** Streaming support. 0 for no, 1 for yes. */
+    /** Streaming support. `0` = no, `1` = yes. */
     streaming_support?: number;
-    /** Function calling support. 0 for no, 1 for yes. */
+    /** Function calling support. `0` = no, `1` = yes. */
     function_call?: number;
-    /** Image/vision support. 0 for no, 1 for yes. */
+    /** Image/vision support. `0` = no, `1` = yes. */
     image_support?: number;
-    /** Override UI parameter support for this model in the Playground. See the model detail endpoint for current values. */
+    /** Override UI parameter support for Playground. */
     supported_params_override?: Record<string, unknown>;
-}
-
-export namespace CreateCustomModelRequest {
-    /**
-     * ID or provider_id of the custom provider to associate with this model. See Custom Providers.
-     */
-    export type CustomProviderId = number | string;
-    /**
-     * Alternative to custom_provider_id. Either one can be used.
-     */
-    export type ProviderId = number | string;
 }

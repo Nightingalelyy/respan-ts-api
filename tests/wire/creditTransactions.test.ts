@@ -7,12 +7,31 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("CreditTransactionsClient", () => {
     test("creditTransactions_list (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { count: 1, next: "next", previous: "previous", results: [{ key: "value" }] };
+        const rawResponseBody = {
+            count: 1,
+            next: "next",
+            previous: "previous",
+            results: [
+                {
+                    id: "ct_1a2b3c4d5e6f7g8h",
+                    organization_subscription: 1,
+                    unique_organization_id: "unique_organization_id",
+                    amount: 100,
+                    transaction_type: "purchase",
+                    created_at: "2024-01-15T09:30:00Z",
+                    expires_at: "2024-01-15T09:30:00Z",
+                    description: "Welcome bonus for new customer",
+                    stripe_payment_intent_id: "stripe_payment_intent_id",
+                    metadata: { key: "value" },
+                },
+            ],
+        };
         server
             .mockEndpoint({ once: false })
             .get("/api/credit-transactions/list/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
@@ -24,11 +43,24 @@ describe("CreditTransactionsClient", () => {
             previous: "previous",
             results: [
                 {
-                    key: "value",
+                    id: "ct_1a2b3c4d5e6f7g8h",
+                    organization_subscription: 1,
+                    unique_organization_id: "unique_organization_id",
+                    amount: 100,
+                    transaction_type: "purchase",
+                    created_at: "2024-01-15T09:30:00Z",
+                    expires_at: "2024-01-15T09:30:00Z",
+                    description: "Welcome bonus for new customer",
+                    stripe_payment_intent_id: "stripe_payment_intent_id",
+                    metadata: {
+                        key: "value",
+                    },
                 },
             ],
         };
-        const page = await client.creditTransactions.creditTransactionsList();
+        const page = await client.creditTransactions.creditTransactionsList({
+            Authorization: "Bearer sk_live_xxxxx",
+        });
 
         expect(expected.results).toEqual(page.data);
         expect(page.hasNextPage()).toBe(true);
@@ -38,51 +70,79 @@ describe("CreditTransactionsClient", () => {
 
     test("creditTransactions_list (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint({ once: false })
             .get("/api/credit-transactions/list/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
             .build();
 
         await expect(async () => {
-            return await client.creditTransactions.creditTransactionsList();
+            return await client.creditTransactions.creditTransactionsList({
+                Authorization: "authorization",
+            });
         }).rejects.toThrow(Respan.UnauthorizedError);
     });
 
     test("creditTransactions_retrieve (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = {
+            id: "ct_1a2b3c4d5e6f7g8h",
+            organization_subscription: 1,
+            unique_organization_id: "unique_organization_id",
+            amount: 100,
+            transaction_type: "purchase",
+            created_at: "2024-01-15T09:30:00Z",
+            expires_at: "2024-01-15T09:30:00Z",
+            description: "Welcome bonus for new customer",
+            stripe_payment_intent_id: "stripe_payment_intent_id",
+            metadata: { key: "value" },
+        };
         server
             .mockEndpoint()
             .get("/api/credit-transactions/id/")
+            .header("Authorization", "Bearer sk_live_xxxxx")
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.creditTransactions.creditTransactionsRetrieve({
+            Authorization: "Bearer sk_live_xxxxx",
             id: "id",
         });
         expect(response).toEqual({
-            key: "value",
+            id: "ct_1a2b3c4d5e6f7g8h",
+            organization_subscription: 1,
+            unique_organization_id: "unique_organization_id",
+            amount: 100,
+            transaction_type: "purchase",
+            created_at: "2024-01-15T09:30:00Z",
+            expires_at: "2024-01-15T09:30:00Z",
+            description: "Welcome bonus for new customer",
+            stripe_payment_intent_id: "stripe_payment_intent_id",
+            metadata: {
+                key: "value",
+            },
         });
     });
 
     test("creditTransactions_retrieve (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new RespanClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
             .get("/api/credit-transactions/id/")
+            .header("Authorization", "authorization")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -90,8 +150,31 @@ describe("CreditTransactionsClient", () => {
 
         await expect(async () => {
             return await client.creditTransactions.creditTransactionsRetrieve({
+                Authorization: "authorization",
                 id: "id",
             });
         }).rejects.toThrow(Respan.UnauthorizedError);
+    });
+
+    test("creditTransactions_retrieve (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new RespanClient({ maxRetries: 0, environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .get("/api/credit-transactions/id/")
+            .header("Authorization", "authorization")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.creditTransactions.creditTransactionsRetrieve({
+                Authorization: "authorization",
+                id: "id",
+            });
+        }).rejects.toThrow(Respan.NotFoundError);
     });
 });

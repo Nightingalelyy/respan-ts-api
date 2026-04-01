@@ -3,15 +3,77 @@
 /**
  * @example
  *     {
- *         name: "name",
- *         dataset_id: "dataset_id"
+ *         Authorization: "Bearer sk_live_xxxxx",
+ *         name: "model-comparison",
+ *         dataset_id: "ds_abc123"
  *     }
  */
 export interface CreateExperimentRequest {
-    /** The name of the experiment. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Experiment name. */
     name: string;
-    /** Description of the experiment. */
+    /** Experiment description. */
     description?: string;
-    /** The ID of the dataset to run the experiment on. */
+    /** Dataset ID to run against. */
     dataset_id: string;
+    /** Array of workflow configs. Each has `type`, `config`, and optional settings. */
+    workflows?: CreateExperimentRequest.Workflows.Item[];
+    /** Evaluator slugs to auto-run on results. */
+    evaluator_slugs?: string[];
+}
+
+export namespace CreateExperimentRequest {
+    export type Workflows = Workflows.Item[];
+
+    export namespace Workflows {
+        export interface Item {
+            /** Workflow type. */
+            type?: Item.Type | undefined;
+            /** Workflow config. For `completion`: model settings. For `prompt`: `prompt_id` and `version`. */
+            config?: Item.Config | undefined;
+            /** Allow manual result submission for custom workflows. */
+            allow_submission?: boolean | undefined;
+            /** Timeout in hours for custom workflows. */
+            timeout_hours?: number | undefined;
+        }
+
+        export namespace Item {
+            /** Workflow type. */
+            export const Type = {
+                Custom: "custom",
+                Completion: "completion",
+                Prompt: "prompt",
+            } as const;
+            export type Type = (typeof Type)[keyof typeof Type];
+
+            /**
+             * Workflow config. For `completion`: model settings. For `prompt`: `prompt_id` and `version`.
+             */
+            export interface Config {
+                /** Model for completion workflows. */
+                model?: string | undefined;
+                /** Sampling temperature. */
+                temperature?: number | undefined;
+                /** Max tokens. */
+                max_tokens?: number | undefined;
+                /** Nucleus sampling. */
+                top_p?: number | undefined;
+                frequency_penalty?: number | undefined;
+                presence_penalty?: number | undefined;
+                /** Stop sequences. */
+                stop?: string[] | undefined;
+                /** Response format config. */
+                response_format?: Record<string, unknown> | undefined;
+                /** Tools for function calling. */
+                tools?: unknown[] | undefined;
+                /** Tool choice setting. */
+                tool_choice?: unknown | undefined;
+                /** Reasoning effort level. */
+                reasoning_effort?: string | undefined;
+                /** Prompt ID for prompt workflows. */
+                prompt_id?: string | undefined;
+            }
+        }
+    }
 }

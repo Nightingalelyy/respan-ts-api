@@ -3,39 +3,30 @@
 /**
  * @example
  *     {
+ *         Authorization: "Bearer sk_live_xxxxx",
  *         model_name: "model_name"
  *     }
  */
 export interface UpdateCustomModelRequest {
     /** The model's unique name to update. */
     model_name: string;
-    /** Human-readable display name for the model. */
+    /** Bearer token. Use `Bearer YOUR_API_KEY`. */
+    Authorization: string;
+    /** Display name. */
     display_name?: string;
-    /** ID or provider_id of the custom provider to associate with this model. */
-    custom_provider_id?: UpdateCustomModelRequest.CustomProviderId;
-    /** Cost per 1M input tokens in USD. */
+    /** Base model. */
+    base_model_name?: string;
+    /** Custom provider ID. */
+    custom_provider_id?: string;
+    /** Cost per 1M input tokens (USD). */
     input_cost?: number;
-    /** Cost per 1M output tokens in USD. */
+    /** Cost per 1M output tokens (USD). */
     output_cost?: number;
-    /** Cost per 1M cached input tokens in USD. */
     cache_hit_input_cost?: number;
-    /** Cost per 1M cache creation tokens in USD. */
     cache_creation_input_cost?: number;
-    /** Maximum context window size for the model. */
     max_context_window?: number;
-    /** Streaming support. 0 for no, 1 for yes. */
     streaming_support?: number;
-    /** Function calling support. 0 for no, 1 for yes. */
     function_call?: number;
-    /** Image/vision support. 0 for no, 1 for yes. */
     image_support?: number;
-    /** Partial override of UI parameter support. New overrides are merged with existing ones. */
     supported_params_override?: Record<string, unknown>;
-}
-
-export namespace UpdateCustomModelRequest {
-    /**
-     * ID or provider_id of the custom provider to associate with this model.
-     */
-    export type CustomProviderId = number | string;
 }
